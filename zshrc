@@ -40,6 +40,8 @@ SAVEHIST=100000
 # Preview matching history entries; pass -f to remove them after a backup.
 # Close other shells first: concurrent history writes can be lost or restored.
 # Replacement and backup are owner-only; original permissions and ACLs are not preserved.
+# Prefix the command with a space (HIST_IGNORE_SPACE) so the pattern itself is not saved to history.
+# Patterns match the command text: zsh's `: ts:dur;` prefix and metafied bytes are decoded first.
 function zsh-clean-histfile() {
   local apply=0
   if [[ "$1" == -f ]]; then
@@ -55,6 +57,7 @@ function zsh-clean-histfile() {
 use strict;
 use warnings;
 use File::Temp qw(tempfile);
+use IO::Handle;
 
 my $apply = shift @ARGV;
 my @patterns;
@@ -84,6 +87,7 @@ if ($apply) {
     chmod($source[2] & 0600, $backup_temp) or die "Cannot set backup permissions: $!\n";
 }
 my $entry = '';
+my $removed = 0;
 while (1) {
     $! = 0;
     my $line = <$in>;
@@ -91,12 +95,16 @@ while (1) {
         die "Cannot read history: $!\n" if $!;
         last;
     }
-    die "Incomplete history entry\n" if $line =~ /(?<!\\)(?:\\\\)*\\\z/;
+    die "Incomplete history entry\n" if $line =~ /\\\z/;
     print {$backup} $line or die "Cannot write backup: $!\n" if $apply;
     $entry .= $line;
-    next if $line =~ /(?<!\\)(?:\\\\)*\\\n\z/;
-    if (!grep { $entry !~ $_ } @patterns) {
-        print $entry or die "Cannot write preview: $!\n";
+    # zsh continues an entry after any line ending in a backslash.
+    next if $line =~ /\\\n\z/;
+    (my $text = $entry) =~ s/\x83(.)/chr(ord($1) ^ 0x20)/gse;
+    $text =~ s/\A: \d+:\d+;//;
+    if (!grep { $text !~ $_ } @patterns) {
+        print $text or die "Cannot write preview: $!\n";
+        $removed++;
     } elsif ($apply) {
         print {$out} $entry or die "Cannot write history: $!\n";
     }
@@ -105,11 +113,16 @@ while (1) {
 die "Incomplete history entry\n" if length $entry;
 close $in or die "Cannot close history: $!\n";
 close STDOUT or die "Cannot close preview: $!\n";
-if ($apply) {
+if ($apply && $removed) {
+    for my $fh ($out, $backup) {
+        $fh->flush or die "Cannot flush: $!\n";
+        $fh->sync or die "Cannot sync: $!\n";
+    }
     close $out or die "Cannot close temporary history: $!\n";
     close $backup or die "Cannot close backup: $!\n";
     rename($backup_temp, "$path.bak") or die "Cannot replace backup: $!\n";
     rename($temp, $path) or die "Cannot replace history: $!\n";
+    print STDERR "Removed entries remain in $path.bak; delete it once you have checked the result.\n";
 }
 PERL
 }

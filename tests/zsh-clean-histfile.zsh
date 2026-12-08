@@ -1,6 +1,8 @@
 #!/usr/bin/env zsh
 set -e
-source "${0:A:h:h}/zshrc"
+# Load only the function, not the whole personal zshrc and its side effects.
+eval "$(awk '/^function zsh-clean-histfile\(\) \{$/ { p = 1 } p { print } p && /^PERL$/ { getline; print; exit }' "${0:A:h:h}/zshrc")"
+(( $+functions[zsh-clean-histfile] )) || { print -u2 'function not loaded'; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 HISTFILE="$tmp/history"
@@ -11,12 +13,12 @@ zsh-clean-histfile -f remove > "$tmp/warning-output" 2> "$tmp/warning-error"
 }
 printf 'remove\n' > "$tmp/warning-expected"
 cmp "$tmp/warning-output" "$tmp/warning-expected" || { print -u2 'warning changed stdout'; exit 1; }
-mkdir "$tmp/no-acl-tools"
-ln -s "$(command -v perl)" "$tmp/no-acl-tools/perl"
+mkdir "$tmp/perl-only"
+ln -s "$(command -v perl)" "$tmp/perl-only/perl"
 printf 'keep\nremove\n' > "$HISTFILE"
 chmod 640 "$HISTFILE"
-if ! PATH="$tmp/no-acl-tools" zsh-clean-histfile -f remove > "$tmp/output" 2>/dev/null; then
-  print -u2 'cleanup failed without ACL tools'; exit 1
+if ! PATH="$tmp/perl-only" zsh-clean-histfile -f remove > "$tmp/output" 2>/dev/null; then
+  print -u2 'cleanup failed with only perl on PATH'; exit 1
 fi
 printf 'keep\n' > "$tmp/expected"
 cmp "$HISTFILE" "$tmp/expected"
@@ -25,8 +27,9 @@ cmp "$HISTFILE.bak" "$tmp/expected"
 [[ $(stat -c %a "$HISTFILE") == 600 && $(stat -c %a "$HISTFILE.bak") == 600 ]] || {
   print -u2 'owner-only permissions'; exit 1
 }
+printf 'keep\nremove\n' > "$HISTFILE"
 chmod 400 "$HISTFILE"
-PATH="$tmp/no-acl-tools" zsh-clean-histfile -f absent > /dev/null
+PATH="$tmp/perl-only" zsh-clean-histfile -f remove > /dev/null
 [[ $(stat -c %a "$HISTFILE") == 400 && $(stat -c %a "$HISTFILE.bak") == 400 ]] || {
   print -u2 'restrictive owner permissions'; exit 1
 }
@@ -35,10 +38,10 @@ if (( $+commands[setfacl] && $+commands[getfacl] )); then
   mkdir "$tmp/acl"
   if setfacl -m 'd:u:12345:r--' "$tmp/acl" 2>/dev/null; then
     HISTFILE="$tmp/acl/history"
-    printf 'secret\n' > "$HISTFILE"
+    printf 'secret\nkeep\n' > "$HISTFILE"
     setfacl -b "$HISTFILE"
     chmod 640 "$HISTFILE"
-    zsh-clean-histfile -f absent > /dev/null
+    zsh-clean-histfile -f secret > /dev/null
     [[ $(stat -c %a "$HISTFILE") == 600 && $(stat -c %a "$HISTFILE.bak") == 600 ]] || {
       print -u2 'inherited ACL grants access'; exit 1
     }
@@ -48,7 +51,7 @@ fi
 printf 'keep this\nremove both words\nremove one\n' > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
 output=$(zsh-clean-histfile remove both)
-[[ "$output" == 'remove both words' ]]
+[[ "$output" == 'remove both words' ]] || { print -u2 'preview output'; exit 1; }
 cmp "$HISTFILE" "$tmp/original"
 zsh-clean-histfile -f remove both >/dev/null
 cmp "$HISTFILE.bak" "$tmp/original"
@@ -61,7 +64,7 @@ cp "$HISTFILE" "$tmp/original"
 printf 'sentinel\n' > "$HISTFILE.bak"
 cp "$HISTFILE.bak" "$tmp/sentinel"
 zsh-clean-histfile remove both > "$tmp/output"
-printf ': 1:0;remove both words\n' > "$tmp/expected"
+printf 'remove both words\n' > "$tmp/expected"
 cmp "$tmp/output" "$tmp/expected" || { print -u2 'preview selection'; exit 1; }
 cmp "$HISTFILE" "$tmp/original"
 cmp "$HISTFILE.bak" "$tmp/sentinel"
@@ -71,36 +74,53 @@ cmp "$HISTFILE.bak" "$tmp/original"
 printf ': 2:0;remove one\n' > "$tmp/expected"
 cmp "$HISTFILE" "$tmp/expected"
 
-printf 'match.\\\nsecond target\nkeep\\\ncontinued\none\\\\\ntwo\\\\\\\\\nthree\\\\\\\\\\\\\nend\n' > "$HISTFILE"
+# Anchors match the command, not zsh's `: ts:dur;` prefix; kept entries stay byte-identical.
+printf ': 1700000000:0;git push origin main\ngit push x\n: 1700000000:0;echo keep\\\ngit push inside\necho keep2\n' > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
-zsh-clean-histfile -f 'match\.' target > "$tmp/output"
-printf 'match.\\\nsecond target\n' > "$tmp/expected"
-cmp "$tmp/output" "$tmp/expected" || { print -u2 'multiline selection'; exit 1; }
-printf 'keep\\\ncontinued\none\\\\\ntwo\\\\\\\\\nthree\\\\\\\\\\\\\nend\n' > "$tmp/expected"
-cmp "$HISTFILE" "$tmp/expected"
+zsh-clean-histfile '^: 1700000000' > "$tmp/output"
+[[ ! -s "$tmp/output" ]] || { print -u2 'timestamp prefix matched'; exit 1; }
+zsh-clean-histfile -f '^git push' > "$tmp/output"
+printf 'git push origin main\ngit push x\n' > "$tmp/expected"
+cmp "$tmp/output" "$tmp/expected" || { print -u2 'anchored selection'; exit 1; }
+printf ': 1700000000:0;echo keep\\\ngit push inside\necho keep2\n' > "$tmp/expected"
+cmp "$HISTFILE" "$tmp/expected" || { print -u2 'anchored removal'; exit 1; }
 cmp "$HISTFILE.bak" "$tmp/original"
 
-printf '%s\n' 'one\' 'one continuation' 'two\\' 'three\\\' 'three continuation' > "$HISTFILE"
+# Fixtures written and read back by zsh itself, so entry boundaries and metafied bytes follow its format.
+function zsh_write_history() {
+  rm -f "$1"
+  zsh -f -i -c 'HISTFILE=$1 HISTSIZE=100 SAVEHIST=100; shift; for e in "$@"; do print -rs -- "$e"; done; fc -W' _ "$@" < /dev/null
+}
+function zsh_read_history() {
+  zsh -f -i -c 'HISTFILE=$1 HISTSIZE=100; fc -R; fc -ln 1' _ "$1" < /dev/null
+}
+zsh_write_history "$HISTFILE" 'echo いい' $'echo four\\\\\nfive' 'echo two\' $'match.\\\nsecond target' 'keep'
 cp "$HISTFILE" "$tmp/original"
-zsh-clean-histfile one continuation > "$tmp/output"
-printf '%s\n' 'one\' 'one continuation' > "$tmp/expected"
-cmp "$tmp/output" "$tmp/expected" || { print -u2 'one-backslash boundary'; exit 1; }
-zsh-clean-histfile -f three continuation > "$tmp/output"
-printf '%s\n' 'three\\\' 'three continuation' > "$tmp/expected"
-cmp "$tmp/output" "$tmp/expected" || { print -u2 'three-backslash boundary'; exit 1; }
-printf '%s\n' 'one\' 'one continuation' 'two\\' > "$tmp/expected"
-cmp "$HISTFILE" "$tmp/expected" || { print -u2 'adjacent record boundaries'; exit 1; }
-cmp "$HISTFILE.bak" "$tmp/original"
+zsh-clean-histfile 'いい' > "$tmp/output"
+printf 'echo いい\n' > "$tmp/expected"
+cmp "$tmp/output" "$tmp/expected" || { print -u2 'non-ASCII selection'; exit 1; }
+[[ $(zsh-clean-histfile five | wc -l) == 2 ]] || { print -u2 'even-backslash continuation'; exit 1; }
+zsh-clean-histfile -f 'match\.' target > /dev/null
+zsh-clean-histfile -f 'いい' > /dev/null
+zsh-clean-histfile -f five > /dev/null
+zsh_write_history "$tmp/expected" 'echo two\' 'keep'
+[[ "$(zsh_read_history "$HISTFILE")" == "$(zsh_read_history "$tmp/expected")" ]] || {
+  print -u2 'zsh-format removal'; exit 1
+}
 
+# A run that removes nothing leaves history and backup untouched.
+printf 'sentinel\n' > "$HISTFILE.bak"
+cp "$HISTFILE.bak" "$tmp/sentinel"
 printf 'last line without newline' > "$HISTFILE"
+cp "$HISTFILE" "$tmp/original"
 zsh-clean-histfile -f absent > "$tmp/output"
-[[ ! -s "$tmp/output" ]]
-printf 'last line without newline' > "$tmp/expected"
-cmp "$HISTFILE" "$tmp/expected"
-cmp "$HISTFILE.bak" "$tmp/expected"
+[[ ! -s "$tmp/output" ]] || { print -u2 'no-match output not empty'; exit 1; }
+cmp "$HISTFILE" "$tmp/original" || { print -u2 'no-match changed history'; exit 1; }
+cmp "$HISTFILE.bak" "$tmp/sentinel" || { print -u2 'no-match replaced backup'; exit 1; }
 : > "$HISTFILE"
 zsh-clean-histfile -f absent > "$tmp/output"
-[[ ! -s "$tmp/output" && ! -s "$HISTFILE" && ! -s "$HISTFILE.bak" ]]
+[[ ! -s "$tmp/output" && ! -s "$HISTFILE" ]] || { print -u2 'empty history handling'; exit 1; }
+cmp "$HISTFILE.bak" "$tmp/sentinel" || { print -u2 'empty history replaced backup'; exit 1; }
 
 function unchanged_failure() {
   local label=$1; shift
@@ -160,7 +180,7 @@ fc -ln -10 > "$tmp/memory"
 zsh-clean-histfile absent > /dev/null
 fc -ln -10 > "$tmp/memory-after"
 cmp "$tmp/memory" "$tmp/memory-after" || { print -u2 'preview changed memory'; exit 1; }
-zsh-clean-histfile -f absent > /dev/null
+zsh-clean-histfile -f ordinary > /dev/null
 fc -ln -10 > "$tmp/memory-after"
 cmp "$tmp/memory" "$tmp/memory-after" || { print -u2 'apply changed memory'; exit 1; }
 [[ $(stat -c %a "$HISTFILE") == 600 ]] || { print -u2 'history not owner-only'; exit 1; }
@@ -176,6 +196,6 @@ printf 'keep\n' > "$tmp/expected"
 cmp "$HISTFILE" "$tmp/expected"
 printf 'first\\\nsecond target\nkeep\n' > "$tmp/original"
 cmp "$HISTFILE.bak" "$tmp/original"
-if zsh-clean-histfile -f >/dev/null 2>&1; then exit 1; fi
-if zsh-clean-histfile -f '[' >/dev/null 2>&1; then exit 1; fi
+if zsh-clean-histfile -f >/dev/null 2>&1; then print -u2 'missing pattern accepted'; exit 1; fi
+if zsh-clean-histfile -f '[' >/dev/null 2>&1; then print -u2 'invalid regex accepted'; exit 1; fi
 cmp "$HISTFILE" "$tmp/expected"
