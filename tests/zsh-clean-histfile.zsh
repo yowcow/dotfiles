@@ -11,6 +11,9 @@ zsh-clean-histfile -f remove > "$tmp/warning-output" 2> "$tmp/warning-error"
 [[ $(<"$tmp/warning-error") == *'Close other zsh shells'* && $(<"$tmp/warning-error") == *'stop concurrent writers'* ]] || {
   print -u2 'missing concurrent writer warning'; exit 1
 }
+[[ $(<"$tmp/warning-error") == *"$HISTFILE.bak"*'replaces it'* && $(<"$tmp/warning-error") == *'start a new shell'* ]] || {
+  print -u2 'missing post-removal notes'; exit 1
+}
 printf 'remove\n' > "$tmp/warning-expected"
 cmp "$tmp/warning-output" "$tmp/warning-expected" || { print -u2 'warning changed stdout'; exit 1; }
 mkdir "$tmp/perl-only"
@@ -113,8 +116,9 @@ printf 'sentinel\n' > "$HISTFILE.bak"
 cp "$HISTFILE.bak" "$tmp/sentinel"
 printf 'last line without newline' > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
-zsh-clean-histfile -f absent > "$tmp/output"
+zsh-clean-histfile -f absent > "$tmp/output" 2> "$tmp/error"
 [[ ! -s "$tmp/output" ]] || { print -u2 'no-match output not empty'; exit 1; }
+[[ $(<"$tmp/error") != *'start a new shell'* ]] || { print -u2 'no-match printed removal notes'; exit 1; }
 cmp "$HISTFILE" "$tmp/original" || { print -u2 'no-match changed history'; exit 1; }
 cmp "$HISTFILE.bak" "$tmp/sentinel" || { print -u2 'no-match replaced backup'; exit 1; }
 : > "$HISTFILE"
