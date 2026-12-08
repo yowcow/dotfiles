@@ -39,6 +39,7 @@ SAVEHIST=100000
 
 # Preview matching history entries; pass -f to remove them after a backup.
 # Close other shells first: concurrent history writes can be lost or restored.
+# Replacement and backup are owner-only; original permissions and ACLs are not preserved.
 function zsh-clean-histfile() {
   local apply=0
   if [[ "$1" == -f ]]; then apply=1; shift; fi
@@ -75,25 +76,7 @@ if ($apply) {
     my $dir = $path; $dir = $dir =~ s{/[^/]*$}{} ? ($dir || '/') : '.';
     ($out, $temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
     ($backup, $backup_temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
-    chown(-1, $source[5], $temp) or die "Cannot preserve history group: $!\n";
-    {
-        open my $acl, '-|', 'getfacl', '-cpn', '--', $path
-            or die "Cannot read history ACL: $!\n";
-        open my $set_acl, '|-', 'setfacl', '--set-file=-', '--', $temp
-            or die "Cannot set history ACL: $!\n";
-        while (1) {
-            $! = 0;
-            my $line = <$acl>;
-            if (!defined $line) {
-                die "Cannot read history ACL: $!\n" if $!;
-                last;
-            }
-            print {$set_acl} $line or die "Cannot write history ACL: $!\n";
-        }
-        close $acl or die "Cannot read history ACL\n";
-        close $set_acl or die "Cannot set history ACL\n";
-    }
-    chmod($source[2] & 07777, $temp) or die "Cannot set permissions: $!\n";
+    chmod($source[2] & 0600, $temp) or die "Cannot set permissions: $!\n";
     chmod($source[2] & 0600, $backup_temp) or die "Cannot set backup permissions: $!\n";
 }
 my $entry = '';

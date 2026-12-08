@@ -4,6 +4,26 @@ source "${0:A:h:h}/zshrc"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 HISTFILE="$tmp/history"
+mkdir "$tmp/no-acl-tools"
+ln -s "$(command -v perl)" "$tmp/no-acl-tools/perl"
+printf 'keep\nremove\n' > "$HISTFILE"
+chmod 640 "$HISTFILE"
+if ! PATH="$tmp/no-acl-tools" zsh-clean-histfile -f remove > "$tmp/output" 2>/dev/null; then
+  print -u2 'cleanup failed without ACL tools'; exit 1
+fi
+printf 'keep\n' > "$tmp/expected"
+cmp "$HISTFILE" "$tmp/expected"
+printf 'keep\nremove\n' > "$tmp/expected"
+cmp "$HISTFILE.bak" "$tmp/expected"
+[[ $(stat -c %a "$HISTFILE") == 600 && $(stat -c %a "$HISTFILE.bak") == 600 ]] || {
+  print -u2 'owner-only permissions'; exit 1
+}
+chmod 400 "$HISTFILE"
+PATH="$tmp/no-acl-tools" zsh-clean-histfile -f absent > /dev/null
+[[ $(stat -c %a "$HISTFILE") == 400 && $(stat -c %a "$HISTFILE.bak") == 400 ]] || {
+  print -u2 'restrictive owner permissions'; exit 1
+}
+chmod 600 "$HISTFILE" "$HISTFILE.bak"
 if (( $+commands[setfacl] && $+commands[getfacl] )); then
   mkdir "$tmp/acl"
   if setfacl -m 'd:u:12345:r--' "$tmp/acl" 2>/dev/null; then
@@ -12,15 +32,9 @@ if (( $+commands[setfacl] && $+commands[getfacl] )); then
     setfacl -b "$HISTFILE"
     chmod 640 "$HISTFILE"
     zsh-clean-histfile -f absent > /dev/null
-    if getfacl -cp "$HISTFILE" | grep -q '^user:12345:'; then
-      print -u2 'replacement inherited named-user ACL'; exit 1
-    fi
-    [[ $(stat -c %a "$HISTFILE") == 640 ]] || { print -u2 'ACL test mode changed'; exit 1; }
-    setfacl -m 'u:12346:---,m::---,o::r--' "$HISTFILE"
-    zsh-clean-histfile -f absent > /dev/null
-    if ! getfacl -cpn "$HISTFILE" | grep -q '^user:12346:---'; then
-      print -u2 'replacement lost restrictive named-user ACL'; exit 1
-    fi
+    [[ $(stat -c %a "$HISTFILE") == 600 && $(stat -c %a "$HISTFILE.bak") == 600 ]] || {
+      print -u2 'inherited ACL grants access'; exit 1
+    }
   fi
   HISTFILE="$tmp/history"
 fi
@@ -142,7 +156,7 @@ cmp "$tmp/memory" "$tmp/memory-after" || { print -u2 'preview changed memory'; e
 zsh-clean-histfile -f absent > /dev/null
 fc -ln -10 > "$tmp/memory-after"
 cmp "$tmp/memory" "$tmp/memory-after" || { print -u2 'apply changed memory'; exit 1; }
-[[ $(stat -c %a "$HISTFILE") == 640 ]] || { print -u2 'history mode changed'; exit 1; }
+[[ $(stat -c %a "$HISTFILE") == 600 ]] || { print -u2 'history not owner-only'; exit 1; }
 printf 'secret\n' > "$HISTFILE"
 chmod 600 "$HISTFILE"
 printf 'old backup\n' > "$HISTFILE.bak"
