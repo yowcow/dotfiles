@@ -4,6 +4,13 @@ source "${0:A:h:h}/zshrc"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 HISTFILE="$tmp/history"
+printf 'remove\nkeep\n' > "$HISTFILE"
+zsh-clean-histfile -f remove > "$tmp/warning-output" 2> "$tmp/warning-error"
+[[ $(<"$tmp/warning-error") == *'Close other zsh shells'* && $(<"$tmp/warning-error") == *'stop concurrent writers'* ]] || {
+  print -u2 'missing concurrent writer warning'; exit 1
+}
+printf 'remove\n' > "$tmp/warning-expected"
+cmp "$tmp/warning-output" "$tmp/warning-expected" || { print -u2 'warning changed stdout'; exit 1; }
 mkdir "$tmp/no-acl-tools"
 ln -s "$(command -v perl)" "$tmp/no-acl-tools/perl"
 printf 'keep\nremove\n' > "$HISTFILE"

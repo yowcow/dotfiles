@@ -42,7 +42,11 @@ SAVEHIST=100000
 # Replacement and backup are owner-only; original permissions and ACLs are not preserved.
 function zsh-clean-histfile() {
   local apply=0
-  if [[ "$1" == -f ]]; then apply=1; shift; fi
+  if [[ "$1" == -f ]]; then
+    apply=1
+    shift
+    print -u2 'Warning: Close other zsh shells and stop concurrent writers; history may be lost or restored.'
+  fi
   if (( $# == 0 )); then
     echo 'Usage: zsh-clean-histfile [-f] regex [regex ...]' >&2
     return 1
