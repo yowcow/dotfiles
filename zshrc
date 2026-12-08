@@ -65,6 +65,7 @@ open my $in, '<', $path or die "Cannot read history: $!\n";
 my ($out, $temp, $backup, $backup_temp);
 if ($apply) {
     my @source = stat($in);
+    die "History must be owned by the current user\n" if $source[4] != $>;
     my $bak = "$path.bak";
     die "Unsafe backup\n" if -l $bak || (-e $bak && !-f $bak);
     if (-e $bak) {
@@ -74,6 +75,24 @@ if ($apply) {
     my $dir = $path; $dir = $dir =~ s{/[^/]*$}{} ? ($dir || '/') : '.';
     ($out, $temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
     ($backup, $backup_temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    chown(-1, $source[5], $temp) or die "Cannot preserve history group: $!\n";
+    {
+        open my $acl, '-|', 'getfacl', '-cpn', '--', $path
+            or die "Cannot read history ACL: $!\n";
+        open my $set_acl, '|-', 'setfacl', '--set-file=-', '--', $temp
+            or die "Cannot set history ACL: $!\n";
+        while (1) {
+            $! = 0;
+            my $line = <$acl>;
+            if (!defined $line) {
+                die "Cannot read history ACL: $!\n" if $!;
+                last;
+            }
+            print {$set_acl} $line or die "Cannot write history ACL: $!\n";
+        }
+        close $acl or die "Cannot read history ACL\n";
+        close $set_acl or die "Cannot set history ACL\n";
+    }
     chmod($source[2] & 07777, $temp) or die "Cannot set permissions: $!\n";
     chmod($source[2] & 0600, $backup_temp) or die "Cannot set backup permissions: $!\n";
 }

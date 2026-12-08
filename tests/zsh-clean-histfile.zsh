@@ -4,6 +4,26 @@ source "${0:A:h:h}/zshrc"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 HISTFILE="$tmp/history"
+if (( $+commands[setfacl] && $+commands[getfacl] )); then
+  mkdir "$tmp/acl"
+  if setfacl -m 'd:u:12345:r--' "$tmp/acl" 2>/dev/null; then
+    HISTFILE="$tmp/acl/history"
+    printf 'secret\n' > "$HISTFILE"
+    setfacl -b "$HISTFILE"
+    chmod 640 "$HISTFILE"
+    zsh-clean-histfile -f absent > /dev/null
+    if getfacl -cp "$HISTFILE" | grep -q '^user:12345:'; then
+      print -u2 'replacement inherited named-user ACL'; exit 1
+    fi
+    [[ $(stat -c %a "$HISTFILE") == 640 ]] || { print -u2 'ACL test mode changed'; exit 1; }
+    setfacl -m 'u:12346:---,m::---,o::r--' "$HISTFILE"
+    zsh-clean-histfile -f absent > /dev/null
+    if ! getfacl -cpn "$HISTFILE" | grep -q '^user:12346:---'; then
+      print -u2 'replacement lost restrictive named-user ACL'; exit 1
+    fi
+  fi
+  HISTFILE="$tmp/history"
+fi
 printf 'keep this\nremove both words\nremove one\n' > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
 output=$(zsh-clean-histfile remove both)
