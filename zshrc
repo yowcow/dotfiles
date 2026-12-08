@@ -37,6 +37,77 @@ HISTFILE=~/.zsh_histfile
 HISTSIZE=100000
 SAVEHIST=100000
 
+# Preview matching history entries; pass -f to remove them after a backup.
+# Close other shells first: concurrent history writes can be lost or restored.
+function zsh-clean-histfile() {
+  local apply=0
+  if [[ "$1" == -f ]]; then apply=1; shift; fi
+  if (( $# == 0 )); then
+    echo 'Usage: zsh-clean-histfile [-f] regex [regex ...]' >&2
+    return 1
+  fi
+  HISTFILE="$HISTFILE" perl - "$apply" "$@" <<'PERL'
+use strict;
+use warnings;
+use File::Temp qw(tempfile);
+
+my $apply = shift @ARGV;
+my @patterns;
+for my $pattern (@ARGV) {
+    die "Empty pattern\n" unless length $pattern;
+    my $regex = eval { qr/$pattern/ };
+    die "Invalid regex: $@" if $@;
+    push @patterns, $regex;
+}
+my $path = $ENV{HISTFILE} or die "HISTFILE is not set\n";
+die "HISTFILE must be a regular file, not a symlink\n" if -l $path || !-f $path;
+open my $in, '<', $path or die "Cannot read history: $!\n";
+my ($out, $temp, $backup, $backup_temp);
+if ($apply) {
+    my @source = stat($in);
+    my $bak = "$path.bak";
+    die "Unsafe backup\n" if -l $bak || (-e $bak && !-f $bak);
+    if (-e $bak) {
+        my @existing = stat($bak);
+        die "Backup aliases history\n" if $source[0] == $existing[0] && $source[1] == $existing[1];
+    }
+    my $dir = $path; $dir = $dir =~ s{/[^/]*$}{} ? ($dir || '/') : '.';
+    ($out, $temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    ($backup, $backup_temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    chmod($source[2] & 07777, $temp) or die "Cannot set permissions: $!\n";
+    chmod($source[2] & 0600, $backup_temp) or die "Cannot set backup permissions: $!\n";
+}
+my $entry = '';
+while (1) {
+    $! = 0;
+    my $line = <$in>;
+    if (!defined $line) {
+        die "Cannot read history: $!\n" if $!;
+        last;
+    }
+    die "Incomplete history entry\n" if $line =~ /(?<!\\)(?:\\\\)*\\\z/;
+    print {$backup} $line or die "Cannot write backup: $!\n" if $apply;
+    $entry .= $line;
+    next if $line =~ /(?<!\\)(?:\\\\)*\\\n\z/;
+    if (!grep { $entry !~ $_ } @patterns) {
+        print $entry or die "Cannot write preview: $!\n";
+    } elsif ($apply) {
+        print {$out} $entry or die "Cannot write history: $!\n";
+    }
+    $entry = '';
+}
+die "Incomplete history entry\n" if length $entry;
+close $in or die "Cannot close history: $!\n";
+close STDOUT or die "Cannot close preview: $!\n";
+if ($apply) {
+    close $out or die "Cannot close temporary history: $!\n";
+    close $backup or die "Cannot close backup: $!\n";
+    rename($backup_temp, "$path.bak") or die "Cannot replace backup: $!\n";
+    rename($temp, $path) or die "Cannot replace history: $!\n";
+}
+PERL
+}
+
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_REDUCE_BLANKS
