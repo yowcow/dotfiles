@@ -59,8 +59,6 @@ use strict;
 use warnings;
 use File::Temp qw(tempfile);
 use IO::Handle;
-# Die on signals so File::Temp removes the temporary copies of history.
-use sigtrap qw(die normal-signals);
 
 my $apply = shift @ARGV;
 my @patterns;
@@ -75,6 +73,9 @@ die "HISTFILE must be a regular file, not a symlink\n" if -l $path || !-f $path;
 open my $in, '<', $path or die "Cannot read history: $!\n";
 my ($out, $temp, $backup, $backup_temp);
 if ($apply) {
+    # Die on signals so File::Temp removes the temporary copies of history.
+    require sigtrap;
+    sigtrap->import(qw(die normal-signals));
     my @source = stat($in);
     die "History must be owned by the current user\n" if $source[4] != $>;
     my $bak = "$path.bak";
@@ -105,7 +106,8 @@ while (1) {
     next if $line =~ /\\\n\z/;
     (my $text = $entry) =~ s/\x83(.)/chr(ord($1) ^ 0x20)/gse;
     $text =~ s/\A: \d+:\d+;//;
-    if (!grep { $text !~ $_ } @patterns) {
+    (my $match = $text) =~ s/\n\z//;
+    if (!grep { $match !~ $_ } @patterns) {
         print $text or die "Cannot write preview: $!\n";
         $removed++;
     } elsif ($apply) {

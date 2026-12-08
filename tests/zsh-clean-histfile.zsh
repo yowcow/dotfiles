@@ -122,6 +122,15 @@ zsh-clean-histfile -f absent > "$tmp/output"
 [[ ! -s "$tmp/output" && ! -s "$HISTFILE" ]] || { print -u2 'empty history handling'; exit 1; }
 cmp "$HISTFILE.bak" "$tmp/sentinel" || { print -u2 'empty history replaced backup'; exit 1; }
 
+# Patterns do not see the newline that ends each entry.
+printf 'echo token\necho token-x\n' > "$HISTFILE"
+[[ $(zsh-clean-histfile token '[^[:alnum:] ]') == 'echo token-x' ]] || { print -u2 'trailing newline matched'; exit 1; }
+
+# A preview cut short by a closed pipe stays quiet.
+for i in {1..20000}; do print "secret $i"; done > "$HISTFILE"
+zsh-clean-histfile secret 2> "$tmp/error" | head -1 > /dev/null
+[[ ! -s "$tmp/error" ]] || { print -u2 'preview reported a closed pipe'; exit 1; }
+
 function unchanged_failure() {
   local label=$1; shift
   if zsh-clean-histfile -f "$@" > "$tmp/output" 2>/dev/null; then
