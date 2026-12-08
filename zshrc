@@ -37,6 +37,103 @@ HISTFILE=~/.zsh_histfile
 HISTSIZE=100000
 SAVEHIST=100000
 
+# Preview matching history entries; pass -f to remove them after a backup.
+# Close other shells first: concurrent history writes can be lost or restored.
+# Replacement and backup keep only the owner's permission bits; group/other bits and ACLs are dropped.
+# Prefix the command with a space (HIST_IGNORE_SPACE) so the pattern itself is not saved to history.
+# Patterns match each entry's stored bytes after dropping zsh's `: ts:dur;` prefix and decoding metafied bytes;
+# line breaks inside an entry keep their backslash, and an entry ending in a backslash keeps the space
+# zsh appends after it (match it with `\\ ?$`).
+function zsh-clean-histfile() {
+  local apply=0
+  if [[ "$1" == -f ]]; then
+    apply=1
+    shift
+    print -u2 'Warning: Close other zsh shells and stop concurrent writers; history may be lost or restored.'
+  fi
+  if (( $# == 0 )); then
+    echo 'Usage: zsh-clean-histfile [-f] regex [regex ...]' >&2
+    return 1
+  fi
+  HISTFILE="$HISTFILE" perl - "$apply" "$@" <<'PERL'
+use strict;
+use warnings;
+use File::Temp qw(tempfile);
+use IO::Handle;
+
+my $apply = shift @ARGV;
+my @patterns;
+for my $pattern (@ARGV) {
+    die "Empty pattern\n" unless length $pattern;
+    my $regex = eval { qr/$pattern/ };
+    die "Invalid regex: $@" if $@;
+    push @patterns, $regex;
+}
+my $path = $ENV{HISTFILE} or die "HISTFILE is not set\n";
+die "HISTFILE must be a regular file, not a symlink\n" if -l $path || !-f $path;
+open my $in, '<', $path or die "Cannot read history: $!\n";
+my ($out, $temp, $backup, $backup_temp);
+if ($apply) {
+    # Die on signals so File::Temp removes the temporary copies of history.
+    require sigtrap;
+    sigtrap->import(qw(die normal-signals));
+    my @source = stat($in);
+    die "History must be owned by the current user\n" if $source[4] != $>;
+    my $bak = "$path.bak";
+    die "$bak is a symlink or not a regular file\n" if -l $bak || (-e $bak && !-f $bak);
+    if (-e $bak) {
+        my @existing = stat($bak);
+        die "Backup aliases history\n" if $source[0] == $existing[0] && $source[1] == $existing[1];
+    }
+    my $dir = $path; $dir = $dir =~ s{/[^/]*$}{} ? ($dir || '/') : '.';
+    ($out, $temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    ($backup, $backup_temp) = tempfile('.zsh-clean-XXXXXXXX', DIR => $dir, UNLINK => 1);
+    chmod($source[2] & 0600, $temp) or die "Cannot set permissions: $!\n";
+    chmod($source[2] & 0600, $backup_temp) or die "Cannot set backup permissions: $!\n";
+}
+my $entry = '';
+my $removed = 0;
+while (1) {
+    $! = 0;
+    my $line = <$in>;
+    if (!defined $line) {
+        die "Cannot read history: $!\n" if $!;
+        last;
+    }
+    die "Incomplete history entry\n" if $line =~ /\\\z/;
+    print {$backup} $line or die "Cannot write backup: $!\n" if $apply;
+    $entry .= $line;
+    # zsh continues an entry after any line ending in a backslash.
+    next if $line =~ /\\\n\z/;
+    (my $text = $entry) =~ s/\x83(.)/chr(ord($1) ^ 0x20)/gse;
+    $text =~ s/\A: \d+:\d+;//;
+    (my $match = $text) =~ s/\n\z//;
+    if (!grep { $match !~ $_ } @patterns) {
+        print $text or die "Cannot write preview: $!\n";
+        $removed++;
+    } elsif ($apply) {
+        print {$out} $entry or die "Cannot write history: $!\n";
+    }
+    $entry = '';
+}
+die "Incomplete history entry\n" if length $entry;
+close $in or die "Cannot close history: $!\n";
+close STDOUT or die "Cannot close preview: $!\n";
+if ($apply && $removed) {
+    for my $fh ($out, $backup) {
+        $fh->flush or die "Cannot flush: $!\n";
+        $fh->sync or die "Cannot sync: $!\n";
+    }
+    close $out or die "Cannot close temporary history: $!\n";
+    close $backup or die "Cannot close backup: $!\n";
+    rename($backup_temp, "$path.bak") or die "Cannot replace backup: $!\n";
+    rename($temp, $path) or die "Cannot replace history: $!\n";
+    print STDERR "Removed entries remain in $path.bak; the next -f run that removes entries replaces it. Delete it once you have checked the result.\n";
+    print STDERR "This shell still remembers the removed entries; start a new shell afterwards (exec zsh).\n";
+}
+PERL
+}
+
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_REDUCE_BLANKS
