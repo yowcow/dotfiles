@@ -41,7 +41,8 @@ SAVEHIST=100000
 # Close other shells first: concurrent history writes can be lost or restored.
 # Replacement and backup are owner-only; original permissions and ACLs are not preserved.
 # Prefix the command with a space (HIST_IGNORE_SPACE) so the pattern itself is not saved to history.
-# Patterns match the command text: zsh's `: ts:dur;` prefix and metafied bytes are decoded first.
+# Patterns match each entry's stored bytes after dropping zsh's `: ts:dur;` prefix and decoding metafied bytes;
+# line breaks inside an entry keep their backslash.
 function zsh-clean-histfile() {
   local apply=0
   if [[ "$1" == -f ]]; then
