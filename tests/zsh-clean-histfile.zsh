@@ -205,7 +205,7 @@ cmp "$HISTFILE" "$tmp/expected"
 printf 'first\\\nsecond target\nkeep\n' > "$tmp/original"
 cmp "$HISTFILE.bak" "$tmp/original"
 # A preview cut short by a closed pipe removes nothing and leaves no temporary copies.
-for i in {1..3000}; do print "secret $i"; done > "$HISTFILE"
+for i in {1..20000}; do print "secret $i"; done > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
 zsh-clean-histfile -f secret 2>/dev/null | head -1 > /dev/null
 cmp "$HISTFILE" "$tmp/original" || { print -u2 'interrupted run changed history'; exit 1; }

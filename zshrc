@@ -78,7 +78,7 @@ if ($apply) {
     my @source = stat($in);
     die "History must be owned by the current user\n" if $source[4] != $>;
     my $bak = "$path.bak";
-    die "Unsafe backup\n" if -l $bak || (-e $bak && !-f $bak);
+    die "$bak is a symlink or not a regular file\n" if -l $bak || (-e $bak && !-f $bak);
     if (-e $bak) {
         my @existing = stat($bak);
         die "Backup aliases history\n" if $source[0] == $existing[0] && $source[1] == $existing[1];
@@ -126,6 +126,7 @@ if ($apply && $removed) {
     rename($backup_temp, "$path.bak") or die "Cannot replace backup: $!\n";
     rename($temp, $path) or die "Cannot replace history: $!\n";
     print STDERR "Removed entries remain in $path.bak; the next -f run that removes entries replaces it. Delete it once you have checked the result.\n";
+    print STDERR "This shell still remembers the removed entries; start a new shell afterwards (exec zsh).\n";
 }
 PERL
 }
