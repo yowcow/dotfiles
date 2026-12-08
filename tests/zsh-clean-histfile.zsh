@@ -39,6 +39,18 @@ printf 'keep\\\ncontinued\none\\\\\ntwo\\\\\\\\\nthree\\\\\\\\\\\\\nend\n' > "$t
 cmp "$HISTFILE" "$tmp/expected"
 cmp "$HISTFILE.bak" "$tmp/original"
 
+printf '%s\n' 'one\' 'one continuation' 'two\\' 'three\\\' 'three continuation' > "$HISTFILE"
+cp "$HISTFILE" "$tmp/original"
+zsh-clean-histfile one continuation > "$tmp/output"
+printf '%s\n' 'one\' 'one continuation' > "$tmp/expected"
+cmp "$tmp/output" "$tmp/expected" || { print -u2 'one-backslash boundary'; exit 1; }
+zsh-clean-histfile -f three continuation > "$tmp/output"
+printf '%s\n' 'three\\\' 'three continuation' > "$tmp/expected"
+cmp "$tmp/output" "$tmp/expected" || { print -u2 'three-backslash boundary'; exit 1; }
+printf '%s\n' 'one\' 'one continuation' 'two\\' > "$tmp/expected"
+cmp "$HISTFILE" "$tmp/expected" || { print -u2 'adjacent record boundaries'; exit 1; }
+cmp "$HISTFILE.bak" "$tmp/original"
+
 printf 'last line without newline' > "$HISTFILE"
 zsh-clean-histfile -f absent > "$tmp/output"
 [[ ! -s "$tmp/output" ]]
