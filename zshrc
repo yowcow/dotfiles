@@ -59,6 +59,8 @@ use strict;
 use warnings;
 use File::Temp qw(tempfile);
 use IO::Handle;
+# Die on signals so File::Temp removes the temporary copies of history.
+use sigtrap qw(die normal-signals);
 
 my $apply = shift @ARGV;
 my @patterns;
@@ -123,7 +125,7 @@ if ($apply && $removed) {
     close $backup or die "Cannot close backup: $!\n";
     rename($backup_temp, "$path.bak") or die "Cannot replace backup: $!\n";
     rename($temp, $path) or die "Cannot replace history: $!\n";
-    print STDERR "Removed entries remain in $path.bak; delete it once you have checked the result.\n";
+    print STDERR "Removed entries remain in $path.bak; the next -f run that removes entries replaces it. Delete it once you have checked the result.\n";
 }
 PERL
 }

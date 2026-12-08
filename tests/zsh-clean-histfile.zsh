@@ -149,6 +149,14 @@ rm "$HISTFILE.bak"
 ln -s "$tmp/sentinel" "$HISTFILE.bak"
 unchanged_failure 'backup symlink' ordinary
 rm "$HISTFILE.bak"
+printf 'ordinary\n' > "$tmp/target"
+cp "$tmp/target" "$tmp/original"
+HISTFILE="$tmp/linked"
+ln -s "$tmp/target" "$HISTFILE"
+if zsh-clean-histfile -f ordinary > /dev/null 2>&1; then print -u2 'symlinked history accepted'; exit 1; fi
+[[ -L "$HISTFILE" && ! -e "$HISTFILE.bak" ]] || { print -u2 'symlinked history changed'; exit 1; }
+cmp "$tmp/target" "$tmp/original"
+HISTFILE="$tmp/history"
 printf 'ordinary\n' > "$HISTFILE"
 cp "$HISTFILE" "$tmp/original"
 ln "$HISTFILE" "$HISTFILE.bak"
@@ -196,6 +204,13 @@ printf 'keep\n' > "$tmp/expected"
 cmp "$HISTFILE" "$tmp/expected"
 printf 'first\\\nsecond target\nkeep\n' > "$tmp/original"
 cmp "$HISTFILE.bak" "$tmp/original"
+# A preview cut short by a closed pipe removes nothing and leaves no temporary copies.
+for i in {1..3000}; do print "secret $i"; done > "$HISTFILE"
+cp "$HISTFILE" "$tmp/original"
+zsh-clean-histfile -f secret 2>/dev/null | head -1 > /dev/null
+cmp "$HISTFILE" "$tmp/original" || { print -u2 'interrupted run changed history'; exit 1; }
+[[ -z $(print -l "$tmp"/.zsh-clean-*(N)) ]] || { print -u2 'temporary history left behind'; exit 1; }
+printf 'keep\n' > "$HISTFILE"
 if zsh-clean-histfile -f >/dev/null 2>&1; then print -u2 'missing pattern accepted'; exit 1; fi
 if zsh-clean-histfile -f '[' >/dev/null 2>&1; then print -u2 'invalid regex accepted'; exit 1; fi
 cmp "$HISTFILE" "$tmp/expected"
