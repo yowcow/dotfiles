@@ -1,3 +1,13 @@
+[character]
+error_symbol = '[✗](bold cyan)'
+success_symbol = '[❯](bold cyan)'
+
+[directory]
+truncation_length = 2
+truncation_symbol = '…/'
+repo_root_style = 'bold cyan'
+repo_root_format = '[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) '
+
 [aws]
 format = '\[[$symbol($profile)(\($region\))(\[$duration\])]($style)\]'
 
@@ -56,10 +66,15 @@ format = '\[[$symbol$branch]($style)\]'
 format = '\[[$symbol$account(@$domain)(\($region\))]($style)\]'
 
 [git_branch]
-format = '\[[$symbol$branch]($style)\]'
+format = '[$branch]($style) '
+style = 'italic cyan'
 
 [git_status]
-format = '([\[$all_status$ahead_behind\]]($style))'
+format = '([$all_status$ahead_behind]($style) )'
+style = 'cyan'
+ahead = '⇡${count}'
+diverged = '⇕⇡${ahead_count}⇣${behind_count}'
+behind = '⇣${count}'
 
 [golang]
 format = '\[[$symbol($version)]($style)\]'

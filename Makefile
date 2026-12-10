@@ -17,6 +17,7 @@ SOURCES := \
 	config/sql-formatter/config.json \
 	config/starship.toml \
 	config/sway/config \
+	config/tmux/tmux.conf \
 	config/waybar/config \
 	config/waybar/style.css \
 	config/wezterm/wezterm.lua \
@@ -41,7 +42,6 @@ SOURCES := \
 	pyenv \
 	pyenv.zsh \
 	ripgreprc \
-	tmux.conf \
 	zshenv \
 	zshrc
 
