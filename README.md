@@ -20,6 +20,7 @@ Before you begin, ensure you have the following installed:
 *   `curl` and `jq`: Required for virtually **any** `make` invocation, not just `update/versioned` — the Makefile resolves `TMUX_VERSION` via the GitHub API (`curl` piped into `jq`) at parse time, before any target runs, unless you override it with `TMUX_VERSION=<version>`. They're also used to resolve and download release assets for other versioned tools (e.g. aws-vault).
 *   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
 *   tmux build dependencies (tmux is built from source via `autoreconf` + `./configure --enable-utf8proc`): on Debian/Ubuntu, `autoconf automake pkg-config libevent-dev libutf8proc-dev bison`; on macOS, `autoconf automake pkg-config libevent utf8proc`.
+*   Optional: AWS CLI v2 and Google Cloud CLI, used by the `aws` helpers in `zshrc` and the `gcloud` module in `starship.toml`. `make` does not install them: on Ubuntu, `sudo snap install --classic aws-cli` and `sudo snap install --classic google-cloud-sdk`; on Omarchy, `sudo pacman -S --needed aws-cli-v2 google-cloud-cli`. Afterwards the system's package updates keep them current.
 
 ## Installation
 
