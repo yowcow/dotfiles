@@ -1,17 +1,19 @@
 #!/bin/sh
 
-if [ "$(uname -s)" = "Linux" ]; then
+if command -v omarchy-update >/dev/null 2>&1; then
+	omarchy-update
+elif command -v apt-get >/dev/null 2>&1; then
 	sudo apt update &&
 		sudo apt -y full-upgrade &&
 		sudo apt -y autoremove &&
 		sudo apt -y autoclean
 	sudo snap refresh
-elif [ "$(uname -s)" = "Darwin" ]; then
+elif command -v brew >/dev/null 2>&1; then
 	brew update &&
 		brew upgrade -y &&
 		brew cleanup
 else
-	echo "Unsupported OS"
+	echo "No supported package manager found"
 	exit 1
 fi
 
