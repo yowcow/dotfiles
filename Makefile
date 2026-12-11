@@ -8,20 +8,13 @@ endif
 SOURCES := \
 	config/alacritty/alacritty.toml \
 	config/alacritty-theme \
-	config/libskk \
-	config/kanshi/config \
 	config/muse/settings.json \
 	config/nvim \
 	config/opencode/cli.json \
 	config/opencode/opencode.jsonc \
 	config/sql-formatter/config.json \
 	config/starship.toml \
-	config/sway/config \
 	config/tmux/tmux.conf \
-	config/waybar/config \
-	config/waybar/style.css \
-	config/wezterm/wezterm.lua \
-	config/wofi/style.css \
 	fzf \
 	gitconfig \
 	gitignore_global \
@@ -30,7 +23,6 @@ SOURCES := \
 	goenv \
 	goenv.zsh \
 	ai-agents.zsh \
-	local/bin/btvol \
 	local/bin/osc52copy \
 	local/bin/update-env \
 	local/bin/vacuum \
@@ -66,14 +58,12 @@ FZF             := _modules/github.com/junegunn/fzf
 GOENV           := _modules/github.com/go-nv/goenv
 NVM             := _modules/github.com/nvm-sh/nvm
 PYENV           := _modules/github.com/pyenv/pyenv
-WOFI_ARC        := _modules/github.com/sachahjkl/wofi-arc-dark
 
 GIT_MODULES := $(ALACRITTY_THEME) \
 			   $(FZF) \
 			   $(GOENV) \
 			   $(NVM) \
-			   $(PYENV) \
-			   $(WOFI_ARC)
+			   $(PYENV)
 
 ifeq ($(shell make -v | head -1 | rev | cut -d' ' -f1 | rev | cut -d'.' -f1),3)
 MAKE := make -j4
@@ -142,10 +132,6 @@ $(AI_TARGETS): FORCE $(AI_GUIDELINES)
 $(HOME)/.config/alacritty-theme: $(ALACRITTY_THEME)
 	mkdir -p $(@D)
 	ln -sfn `pwd`/$< $@
-
-$(HOME)/.config/wofi/style.css: $(WOFI_ARC)
-	mkdir -p $(@D)
-	ln -sfn `pwd`/$</style.css $@
 
 $(HOME)/.fzf: $(FZF)
 	ln -sfn `pwd`/$< $@
