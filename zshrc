@@ -198,8 +198,9 @@ Usage: git-branch-clean [--force|-f] [--dry-run|-n]
 Remove local branches merged into the local copy of the branch origin/HEAD
 points at, and the linked worktrees that check them out. Each worktree goes
 through git worktree remove and each branch through git branch -d, so git's
-own checks apply: a worktree with changes, the main checkout, and a branch
-git does not consider merged are left in place with git's message.
+own checks apply: a worktree with changes or initialized submodules, the main
+checkout, and a branch git does not consider merged are left in place with
+git's message.
 Does not detect squash merges.
 
 Default is dry-run; pass --force to delete.
@@ -214,11 +215,11 @@ HELP
   done
 
   local base
-  if ! base="$(git symbolic-ref -q --short refs/remotes/origin/HEAD)"; then
+  if ! base="$(git symbolic-ref -q refs/remotes/origin/HEAD)"; then
     echo "Error: origin/HEAD is not set (run: git remote set-head origin --auto)" >&2
     return 1
   fi
-  base="${base#origin/}"
+  base="${base#refs/remotes/origin/}"
   if ! git show-ref --verify --quiet "refs/heads/$base"; then
     echo "Error: local branch not found: $base" >&2
     return 1
@@ -236,7 +237,7 @@ HELP
         [[ -z "$main_wt" ]] && main_wt="$wt_path"
         ;;
       branch\ refs/heads/*)
-        wt_for_branch[${line#branch refs/heads/}]="$wt_path"
+        [[ "$wt_path" != "$main_wt" ]] && wt_for_branch[${line#branch refs/heads/}]="$wt_path"
         ;;
     esac
   done < <(git worktree list --porcelain)
