@@ -215,7 +215,8 @@ are the same from whichever branch or worktree you run it.
 
 Never deleted: the base branch, and any branch checked out in a worktree
 (the main checkout included) other than a clean linked worktree removed here.
-The main checkout itself is never removed. Does not detect squash merges.
+The main checkout itself is never removed. A linked worktree whose directory
+was already deleted is unregistered too. Does not detect squash merges.
 
 Without --fetch, uses local state only and judges against the local <base>.
 With --fetch, runs git fetch --prune origin first and judges against
@@ -275,7 +276,7 @@ EOF
   # Mutating commands run against the main checkout: the current directory may
   # be a linked worktree that gets removed below. Resolve it now, while it
   # still exists: git reports worktree paths with symlinks resolved.
-  local merged_sha merged_branch action_prefix status_output branch_held cwd_removed=0
+  local merged_sha merged_branch action_prefix status_output wt_note branch_held cwd_removed=0
   local cwd="${PWD:A}"
   if [[ "$apply" -eq 1 ]]; then
     action_prefix="Removing"
@@ -294,14 +295,18 @@ EOF
       if [[ "$wt_path" == "$main_wt" ]]; then
         echo "Skip branch (checked out in main checkout): $merged_branch"
         branch_held=1
-      elif ! status_output="$(git -C "$wt_path" status --porcelain --ignore-submodules=none)"; then
+      # A directory deleted by hand has nothing uncommitted left to protect and
+      # no status to read; git worktree remove still unregisters it.
+      elif [[ -e "$wt_path" ]] && ! status_output="$(git -C "$wt_path" status --porcelain --ignore-submodules=none)"; then
         echo "Skip worktree (cannot read status): $wt_path ($merged_branch)"
         branch_held=1
-      elif [[ -n "$status_output" ]]; then
+      elif [[ -e "$wt_path" && -n "$status_output" ]]; then
         echo "Skip worktree (dirty): $wt_path ($merged_branch)"
         branch_held=1
       else
-        echo "$action_prefix worktree: $wt_path ($merged_branch)"
+        wt_note=""
+        [[ -e "$wt_path" ]] || wt_note=" [directory missing]"
+        echo "$action_prefix worktree: $wt_path ($merged_branch)$wt_note"
         if [[ "$apply" -eq 1 ]]; then
           if ! git -C "$main_wt" worktree remove --force --force "$wt_path"; then
             echo "Skip worktree (remove failed): $wt_path"
