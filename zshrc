@@ -183,82 +183,50 @@ function git-url() {
     esac
 }
 
-# Remove local branches merged into the base branch (origin/HEAD by default),
-# and their clean linked worktrees. Dry-run unless --force; see --help.
+# Remove local branches merged into the branch origin/HEAD points at, and their
+# linked worktrees. Dry-run unless --force; see --help.
 function git-branch-clean() {
-  local apply=0 fetch=0 base=""
-  while (( $# > 0 )); do
-    case "$1" in
+  local apply=0 arg
+  for arg in "$@"; do
+    case "$arg" in
       --force|-f) apply=1 ;;
       --dry-run|-n) apply=0 ;;
-      --fetch) fetch=1 ;;
-      --base|--base=*)
-        if [[ "$1" == --base=* ]]; then
-          base="${1#--base=}"
-        else
-          shift
-          base="${1:-}"
-        fi
-        if [[ -z "$base" ]]; then
-          echo "Error: --base requires a branch name" >&2
-          return 1
-        fi
-        ;;
       -h|--help)
-        cat <<'EOF'
-Usage: git-branch-clean [--force|-f] [--dry-run|-n] [--base <branch>] [--fetch]
+        cat <<'HELP'
+Usage: git-branch-clean [--force|-f] [--dry-run|-n]
 
-Remove local branches merged into the base branch, and their clean linked
-worktrees. The base defaults to the branch origin/HEAD points at; override it
-with --base. It errors out when no base can be determined. The candidates
-are the same from whichever branch or worktree you run it.
-
-Never deleted: the base branch, and any branch checked out in a worktree
-(the main checkout included) other than a clean linked worktree removed here.
-The main checkout itself is never removed. A linked worktree whose directory
-was already deleted is unregistered too. Does not detect squash merges.
-
-Without --fetch, uses local state only and judges against the local <base>.
-With --fetch, runs git fetch --prune origin first and judges against
-origin/<base>.
+Remove local branches merged into the local copy of the branch origin/HEAD
+points at, and the linked worktrees that check them out. Each worktree goes
+through git worktree remove and each branch through git branch -d, so git's
+own checks apply: a worktree with changes, the main checkout, and a branch
+git does not consider merged are left in place with git's message.
+Does not detect squash merges.
 
 Default is dry-run; pass --force to delete.
-EOF
+HELP
         return 0
         ;;
       *)
-        echo "Unknown option: $1" >&2
+        echo "Unknown option: $arg" >&2
         return 1
         ;;
     esac
-    shift
   done
 
-  if [[ -z "$base" ]]; then
-    local origin_head
-    if ! origin_head="$(git symbolic-ref -q refs/remotes/origin/HEAD)"; then
-      echo "Error: origin/HEAD is not set; pass --base <branch>" >&2
-      echo "       (or run: git remote set-head origin --auto)" >&2
-      return 1
-    fi
-    base="${origin_head#refs/remotes/origin/}"
-  fi
-
-  local base_ref base_label
-  if [[ "$fetch" -eq 1 ]]; then
-    git fetch --prune origin || return 1
-    base_ref="refs/remotes/origin/$base" base_label="origin/$base (fetched)"
-  else
-    base_ref="refs/heads/$base" base_label="$base (local only)"
-  fi
-  if ! git show-ref --verify --quiet "$base_ref"; then
-    echo "Error: base ref not found: $base_ref" >&2
+  local base
+  if ! base="$(git symbolic-ref -q --short refs/remotes/origin/HEAD)"; then
+    echo "Error: origin/HEAD is not set (run: git remote set-head origin --auto)" >&2
     return 1
   fi
-  echo "Base: $base_label"
+  base="${base#origin/}"
+  if ! git show-ref --verify --quiet "refs/heads/$base"; then
+    echo "Error: local branch not found: $base" >&2
+    return 1
+  fi
+  echo "Base: $base"
 
-  # branch -> worktree path for every worktree. git lists the main checkout
-  # first; its path is kept so it is never treated as a removable worktree.
+  # git lists the main checkout first. Commands run there because the current
+  # directory may be a worktree removed below.
   local -A wt_for_branch
   local main_wt="" wt_path="" line
   while IFS= read -r line; do
@@ -273,68 +241,22 @@ EOF
     esac
   done < <(git worktree list --porcelain)
 
-  # Mutating commands run against the main checkout: the current directory may
-  # be a linked worktree that gets removed below. Resolve it now, while it
-  # still exists: git reports worktree paths with symlinks resolved.
-  local merged_sha merged_branch action_prefix status_output wt_note branch_held cwd_removed=0
-  local cwd="${PWD:A}"
-  if [[ "$apply" -eq 1 ]]; then
-    action_prefix="Removing"
-  else
-    action_prefix="Would remove"
-  fi
-
-  while read -r merged_sha merged_branch; do
-    [[ "$merged_branch" == "$base" ]] && continue
-
-    # Checked out somewhere: only a clean linked worktree may be removed, and
-    # only then is the branch free to delete.
-    branch_held=0
-    wt_path="${wt_for_branch[$merged_branch]:-}"
+  local branch
+  while IFS= read -r branch; do
+    [[ "$branch" == "$base" ]] && continue
+    wt_path="${wt_for_branch[$branch]:-}"
+    if [[ "$apply" -eq 0 ]]; then
+      [[ -n "$wt_path" ]] && echo "Would remove worktree: $wt_path ($branch)"
+      echo "Would remove branch: $branch"
+      continue
+    fi
     if [[ -n "$wt_path" ]]; then
-      if [[ "$wt_path" == "$main_wt" ]]; then
-        echo "Skip branch (checked out in main checkout): $merged_branch"
-        branch_held=1
-      # A directory deleted by hand has nothing uncommitted left to protect and
-      # no status to read; git worktree remove still unregisters it.
-      elif [[ -e "$wt_path" ]] && ! status_output="$(git -C "$wt_path" status --porcelain --ignore-submodules=none)"; then
-        echo "Skip worktree (cannot read status): $wt_path ($merged_branch)"
-        branch_held=1
-      elif [[ -e "$wt_path" && -n "$status_output" ]]; then
-        echo "Skip worktree (dirty): $wt_path ($merged_branch)"
-        branch_held=1
-      else
-        wt_note=""
-        [[ -e "$wt_path" ]] || wt_note=" [directory missing]"
-        echo "$action_prefix worktree: $wt_path ($merged_branch)$wt_note"
-        if [[ "$apply" -eq 1 ]]; then
-          if ! git -C "$main_wt" worktree remove --force --force "$wt_path"; then
-            echo "Skip worktree (remove failed): $wt_path"
-            branch_held=1
-          elif [[ "$cwd" == "$wt_path" || "$cwd" == "$wt_path"/* ]]; then
-            cwd_removed=1
-          fi
-        fi
-      fi
+      echo "Removing worktree: $wt_path ($branch)"
+      git -C "$main_wt" worktree remove "$wt_path" || continue
     fi
-
-    # -D, not -d: -d checks HEAD/upstream, not the base. Merged-into-base was
-    # established by --merged above; skip a branch that moved since then.
-    if [[ "$branch_held" -eq 0 ]]; then
-      echo "$action_prefix branch: $merged_branch"
-      if [[ "$apply" -eq 1 ]]; then
-        if [[ "$(git -C "$main_wt" rev-parse -q --verify "refs/heads/$merged_branch")" != "$merged_sha" ]]; then
-          echo "Skip branch (moved since listing): $merged_branch"
-        elif ! git -C "$main_wt" branch -D "$merged_branch"; then
-          echo "Skip branch (delete failed): $merged_branch"
-        fi
-      fi
-    fi
-  done < <(git for-each-ref --merged "$base_ref" --format='%(objectname) %(refname:lstrip=2)' refs/heads/)
-
-  if [[ "$cwd_removed" -eq 1 ]]; then
-    echo "Note: the current directory was removed; cd \"$main_wt\""
-  fi
+    echo "Removing branch: $branch"
+    git -C "$main_wt" branch -d "$branch"
+  done < <(git for-each-ref --merged "refs/heads/$base" --format='%(refname:lstrip=2)' refs/heads/)
 }
 
 function pin() {
