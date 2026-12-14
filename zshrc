@@ -200,8 +200,8 @@ points at, and the linked worktrees that check them out. Each worktree goes
 through git worktree remove and each branch through git branch -d, so git's
 own checks apply: a worktree with changes or initialized submodules, a locked
 worktree, the main checkout, and a branch git does not consider merged are left
-in place with git's message.
-Does not detect squash merges.
+in place with git's message. Ignored files (e.g. .env) are not changes to
+git and are deleted along with the worktree. Does not detect squash merges.
 
 Default is dry-run; pass --force to delete.
 HELP
