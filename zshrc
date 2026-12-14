@@ -198,9 +198,9 @@ Usage: git-branch-clean [--force|-f] [--dry-run|-n]
 Remove local branches merged into the local copy of the branch origin/HEAD
 points at, and the linked worktrees that check them out. Each worktree goes
 through git worktree remove and each branch through git branch -d, so git's
-own checks apply: a worktree with changes or initialized submodules, the main
-checkout, and a branch git does not consider merged are left in place with
-git's message.
+own checks apply: a worktree with changes or initialized submodules, a locked
+worktree, the main checkout, and a branch git does not consider merged are left
+in place with git's message.
 Does not detect squash merges.
 
 Default is dry-run; pass --force to delete.
@@ -237,6 +237,8 @@ HELP
         [[ -z "$main_wt" ]] && main_wt="$wt_path"
         ;;
       branch\ refs/heads/*)
+        # The main checkout stays out of the map: git refuses to remove it
+        # anyway, and dry-run would otherwise announce removing it.
         [[ "$wt_path" != "$main_wt" ]] && wt_for_branch[${line#branch refs/heads/}]="$wt_path"
         ;;
     esac
