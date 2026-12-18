@@ -61,4 +61,6 @@ function _dotfiles_path_prepend() {
     fi
 }
 _dotfiles_path_prepend
-. "$HOME/.cargo/env"
+if [[ -r "$HOME/.cargo/env" ]]; then
+    . "$HOME/.cargo/env"
+fi
