@@ -1,20 +1,20 @@
 #!/bin/sh
 
 if command -v omarchy-update >/dev/null 2>&1; then
-	omarchy-update
+  omarchy-update -y
 elif command -v apt-get >/dev/null 2>&1; then
-	sudo apt update &&
-		sudo apt -y full-upgrade &&
-		sudo apt -y autoremove &&
-		sudo apt -y autoclean
-	sudo snap refresh
+  sudo apt update &&
+    sudo apt -y full-upgrade &&
+    sudo apt -y autoremove &&
+    sudo apt -y autoclean
+  sudo snap refresh
 elif command -v brew >/dev/null 2>&1; then
-	brew update &&
-		brew upgrade -y &&
-		brew cleanup
+  brew update &&
+    brew upgrade -y &&
+    brew cleanup
 else
-	echo "No supported package manager found"
-	exit 1
+  echo "No supported package manager found"
+  exit 1
 fi
 
 make -C $HOME/dotfiles install update
