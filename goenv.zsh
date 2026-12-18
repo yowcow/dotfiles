@@ -1,5 +1,6 @@
 unset GOROOT
 
+export GOENV_PATH_ORDER=front
 #export GOPRIVATE=github.com/voyagegroup
 
 eval "$(goenv init -)"
