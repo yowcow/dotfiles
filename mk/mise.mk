@@ -22,7 +22,7 @@ update/mise: install/mise
 		echo "Updating mise..."; \
 		mise self-update -y; \
 	else \
-		echo "mise is managed by a package manager, skipping self-update."; \
+		echo "$$(command -v mise) is not $(HOME)/.local/bin/mise, skipping self-update. Update it the way it was installed."; \
 	fi
 
 # Does not list install/tools as a prerequisite, unlike update/lang/* and

@@ -122,7 +122,7 @@ make update/versioned
 *   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
 *   The lockfile setting is global, so `mise install` in another project that has its own mise config also writes a `mise.lock` there.
 *   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools listed above to the same shims. `mise activate` is not used.
-*   If mise reports that a newer mise is required, run `make update/mise`. It skips a mise that came from a package manager, so update that one there instead: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
+*   If mise reports that a newer mise is required, run `make update/mise`. It updates only the copy in `~/.local/bin`; update any other one the way it was installed: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
 
 ### Migrating an existing machine to mise
 
