@@ -2,7 +2,6 @@ VERSIONED_TARGETS := \
 		$(HOME)/.docker/cli-plugins/docker-buildx \
 		$(HOME)/.docker/cli-plugins/docker-mcp \
 		$(HOME)/.local/bin/aws-vault \
-		$(HOME)/.local/bin/buf.pl \
 		$(HOME)/.local/bin/rebar3 \
 		$(HOME)/.local/bin/kerl \
 		$(HOME)/.local/bin/tmux
@@ -11,11 +10,6 @@ install/versioned: $(VERSIONED_TARGETS)
 
 clean/versioned: FORCE
 	rm -f $(VERSIONED_TARGETS)
-
-$(HOME)/.local/bin/buf.pl:
-	mkdir -p $(@D)
-	curl -fL https://raw.githubusercontent.com/yowcow/buf/main/bin/buf.pl -o $@ || { rm -f $@; exit 1; } \
-		&& chmod +x $@
 
 ##
 ## https://github.com/ByteNess/aws-vault/releases
