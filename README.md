@@ -114,14 +114,15 @@ make update/versioned
 
 ### Tools managed by mise
 
-`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`. Currently managed: `aws-vault`.
+`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`.
 
 *   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
 *   `make update` runs `mise upgrade`, which rewrites the lock. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
-*   To keep a lock change, commit the lock on one machine; on the others, `git pull` and run `make install`.
+*   To keep a lock change, commit the lock on one machine. On the others, first drop any local lock change with `git restore config/mise/mise.lock`, because `git pull` stops when it would overwrite one. Then run `git pull` and `make install`.
 *   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
 *   The lockfile setting is global, so `mise install` in another project that has its own mise config also writes a `mise.lock` there.
-*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools listed above to the same shims. `mise activate` is not used.
+*   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml`. Review the config, then run `mise trust` there.
+*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. `mise activate` is not used.
 *   If mise reports that a newer mise is required, run `make update/mise`. It updates only the copy in `~/.local/bin`; update any other one the way it was installed: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
 
 ### Migrating an existing machine to mise
