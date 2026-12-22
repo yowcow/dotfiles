@@ -1,6 +1,7 @@
 _modules/%:
 	mkdir -p $(@D)
 	[ -d $@ ] || git clone \
+		--filter=blob:none \
 		--recurse-submodules \
 		git@$$(echo $* | sed -e 's|/|:|') \
 		$@
