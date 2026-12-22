@@ -4,7 +4,8 @@
 ## update/tools handle the tools listed in config/mise/config.toml.
 ##
 
-# Appended, not prepended, so that a mise from a package manager wins over ours.
+# Appended, not prepended, so that the order already on PATH decides which mise
+# is used; ~/.local/bin is only a fallback for when it is not on PATH yet.
 mise-path = export PATH="$$PATH:$(HOME)/.local/bin"
 
 install/mise:

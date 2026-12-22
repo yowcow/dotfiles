@@ -117,10 +117,12 @@ make update/versioned
 `config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`. Currently managed: `aws-vault`.
 
 *   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
-*   `make update` runs `mise upgrade`, which rewrites the lock. `omarchy update` also upgrades mise tools, so it leaves the same kind of change. Commit the lock on one machine; on the others, `git pull` and run `make install`.
+*   `make update` runs `mise upgrade`, which rewrites the lock. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
+*   To keep a lock change, commit the lock on one machine; on the others, `git pull` and run `make install`.
 *   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
-*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the same command. `mise activate` is not used.
-*   If mise reports that a newer mise is required, run `make update/mise`. On Omarchy, update the system instead, since mise comes from its packages.
+*   The lockfile setting is global, so `mise install` in another project that has its own mise config also writes a `mise.lock` there.
+*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools listed above to the same shims. `mise activate` is not used.
+*   If mise reports that a newer mise is required, run `make update/mise`. It skips a mise that came from a package manager, so update that one there instead: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
 
 ### Migrating an existing machine to mise
 
