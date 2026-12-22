@@ -105,12 +105,12 @@ install: $(TARGETS) install/fzf install/tools
 # `install/fzf` runs before the pulls. Under `-j` that does
 # not hold — the goals' prerequisite graphs run concurrently, so pulls may
 # interleave with the installers; the only guarantee is that each `install/X`
-# runs once per invocation. install/tools and update/tools can overlap the same
-# way and both use mise.lock, so run "make install update" serially.
-# `update/lang/*` and `update/docker` are prerequisites too, so `-j` also lets
-# them run while a `_modules/*` pull is in progress; they are sequenced after
-# the pulls only in a serial run. Don't use `-j` if your toolchains come from
-# those trees.
+# runs once per invocation. `update/lang/*` and `update/docker` are
+# prerequisites too, so `-j` also lets them run while a `_modules/*` pull is in
+# progress; they are sequenced after the pulls only in a serial run. Don't use
+# `-j` if your toolchains come from those trees.
+# Under `-j`, install/tools and update/tools can overlap too, and both use
+# mise.lock, so run `make install update` serially.
 update: $(addprefix update/,$(GIT_MODULES)) install/fzf update/tools \
 		$(addprefix update/lang/,golang nodejs python3 rust) \
 		update/docker

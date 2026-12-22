@@ -43,7 +43,7 @@ Before you begin, ensure you have the following installed:
 
 4.  **Install the dotfiles:**
 
-    `make install` links `SOURCES` plus the AI targets into `$HOME`, runs the shared installer `install/fzf` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)), then downloads `VERSIONED_TARGETS` (`install/versioned`); a failure in either of the first two aborts the run before that download.
+    `make install` links `SOURCES` plus the AI targets into `$HOME`, runs the shared installer `install/fzf` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)), then downloads `VERSIONED_TARGETS` (`install/versioned`); a failure in `install/fzf` or `install/tools` aborts the run before that download.
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`install/fzf`** runs `~/.fzf/install --no-bash --no-fish --completion --key-bindings --update-rc` after make has ensured `~/.fzf` and `~/.zshrc` exist — linked, except that an existing `~/.zshrc` newer than the tracked `zshrc` is left in place — so the installer always runs after them even under `make -j4`.
@@ -96,7 +96,7 @@ Reinstall-type tools keep their install recipe in `install/X`.
 
 *   **`make update` runs the install recipes first.** It lists `install/fzf` as a prerequisite, and the language and Docker updates follow the same pattern with a cleanup step: `update/lang/*` lists `install/lang/*` as a prerequisite then cleans caches, and `update/docker` lists `install/docker` then prunes. `make install update` still runs each `install/X` exactly once.
 *   **`make update` alone links more than it updates.** It links `~/.fzf` and `~/.zshrc` (cloning `_modules/github.com/junegunn/fzf` if needed), `~/.config/mise`, and `~/.gitconfig` as a prerequisite of each `_modules` pull. As with `make install`, `~/.zshrc` may be replaced by the symlink without a backup; if your existing file is newer than the tracked `zshrc` it is left in place, and the fzf installer appends its snippet to it.
-*   **Failures abort before the later updates.** A failure in the installer or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the language, Docker, and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
+*   **Failures abort before the later updates.** A failure in the installer, in `update/tools`, or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the language, Docker, and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
 *   **The four agents keep both recipes.** `install/X` runs the official installer (`sh` for Codex, `bash` for Grok, Muse, and Claude) and `update/X` runs the tool's own update command; `make update` calls only `update/X`, so an agent that is not installed is skipped rather than installed. Each agent installer is downloaded to a temporary directory first, so a failed or empty download aborts instead of running an empty script.
 *   **When `update/X` reports no new release, re-run `make install/X`.**
 
@@ -117,7 +117,8 @@ make update/versioned
 `config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`. Currently managed: `aws-vault`.
 
 *   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
-*   `make update` runs `mise upgrade`, which rewrites the lock. Commit the lock on one machine; on the others, `git pull` and run `make install`. To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
+*   `make update` runs `mise upgrade`, which rewrites the lock. `omarchy update` also upgrades mise tools, so it leaves the same kind of change. Commit the lock on one machine; on the others, `git pull` and run `make install`.
+*   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
 *   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the same command. `mise activate` is not used.
 *   If mise reports that a newer mise is required, run `make update/mise`. On Omarchy, update the system instead, since mise comes from its packages.
 
@@ -131,7 +132,8 @@ make update/versioned
     ```
 
 3.  Run `make install` and open a new shell.
-4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v aws-vault`, then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back.
+4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v aws-vault`.
+5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back.
 
     *   aws-vault: `rm -f ~/.local/bin/aws-vault`
 
