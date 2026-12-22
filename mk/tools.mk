@@ -1,7 +1,6 @@
 VERSIONED_TARGETS := \
 		$(HOME)/.docker/cli-plugins/docker-buildx \
 		$(HOME)/.docker/cli-plugins/docker-mcp \
-		$(HOME)/.local/bin/aws-vault \
 		$(HOME)/.local/bin/rebar3 \
 		$(HOME)/.local/bin/kerl \
 		$(HOME)/.local/bin/tmux
@@ -10,23 +9,6 @@ install/versioned: $(VERSIONED_TARGETS)
 
 clean/versioned: FORCE
 	rm -f $(VERSIONED_TARGETS)
-
-##
-## https://github.com/ByteNess/aws-vault/releases
-##
-$(HOME)/.local/bin/aws-vault: OS = $(shell uname -s | tr '[A-Z]' '[a-z]')
-ifeq ($(MACHINE),aarch64)
-$(HOME)/.local/bin/aws-vault: ARCH = arm64
-else ifeq ($(MACHINE),x86_64)
-$(HOME)/.local/bin/aws-vault: ARCH = amd64
-else
-$(HOME)/.local/bin/aws-vault: ARCH = $(shell uname -p)
-endif
-$(HOME)/.local/bin/aws-vault:
-	@url="$(call github-asset-url,ByteNess/aws-vault,aws-vault-$(OS)-$(ARCH),)"; test -n "$$url" || { echo "aws-vault: GitHub API lookup failed (empty asset URL); retry online" >&2; exit 1; }; \
-	mkdir -p $(@D); \
-	curl -fL "$$url" -o $@ || { rm -f $@; exit 1; }
-	chmod a+x $@
 
 ##
 ## https://github.com/docker/buildx/releases
