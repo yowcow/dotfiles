@@ -4,3 +4,5 @@
 /.superpowers/
 /zshrc.bak.*
 /zshrc.tmp.*
+
+.DS_Store
