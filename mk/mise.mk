@@ -25,8 +25,9 @@ update/mise: install/mise
 		echo "mise is managed by a package manager, skipping self-update."; \
 	fi
 
-# Does not list install/tools as a prerequisite, unlike the other update/X:
-# --locked would fail on a config change that the upgrade is about to lock.
+# Does not list install/tools as a prerequisite, unlike update/lang/* and
+# update/docker: --locked would fail on a config change that the upgrade is
+# about to lock.
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade
 
