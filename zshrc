@@ -58,7 +58,7 @@ export LANG=en_US.UTF-8
 # shell at startup on the shim's trust prompt.
 command -v fzf >/dev/null && source <(cd -q / && fzf --zsh)
 
-for src in .luarocks.zsh .nvm.zsh .pyenv.zsh .ai-agents.zsh; do
+for src in .luarocks.zsh .pyenv.zsh .ai-agents.zsh; do
     [ -f "$HOME/$src" ] && source "$HOME/$src"
 done
 
