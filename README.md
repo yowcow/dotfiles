@@ -137,7 +137,7 @@ make update/versioned
 
     *   aws-vault: `rm -f ~/.local/bin/aws-vault`
     *   tmux: `rm -f ~/.local/bin/tmux ~/.local/share/man/man1/tmux.1`. The mise tmux has no man page, so `man tmux` then works only if an OS package provides one. A tmux server that is already running stays on the old version until it exits. `tmux kill-server` ends it together with all of its sessions, so save your work first.
-    *   fzf: `rm -f ~/.fzf ~/.fzf.zsh`, and in this repository `rm -rf _modules/github.com/junegunn`. If your `~/.zshrc` is not the symlink to this repository, also replace its `~/.fzf.zsh` line with the `fzf --zsh` line from this repository's `zshrc`.
+    *   fzf: `rm -f ~/.fzf ~/.fzf.zsh`, and in this repository `rm -rf _modules/github.com/junegunn`. The mise fzf does not include the `fzf-tmux` and `fzf-preview.sh` commands; use `fzf --tmux` instead of `fzf-tmux`. If your own config sets `FZF_TMUX` or `FZF_TMUX_OPTS`, remove it, because the key bindings then call `fzf-tmux`. If your `~/.zshrc` is not the symlink to this repository, also replace its `~/.fzf.zsh` line with the `fzf --zsh` line from this repository's `zshrc`.
     *   docker-buildx and docker-mcp: nothing to remove; `make install` replaced the old files with links.
 
 ### Cleaning
