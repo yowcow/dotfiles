@@ -26,13 +26,16 @@ export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
 typeset -U path
 
 # Put the static PATH entries in front, in this order.
-#   (no argument) add only the entries not in $path yet, so an order set up by
-#                 the caller (venv, direnv, ...) is left as it is
+#   (no argument) add the entries not in $path yet, right after the mise shims.
+#                 What the caller put before the shims (venv, direnv, ...) stays
+#                 there, except the entries listed here
 #   --move        move every entry to the front, e.g. after macOS path_helper
 #                 reordered PATH
 function _dotfiles_path_prepend() {
     emulate -L zsh
+    local shims=$HOME/.local/share/mise/shims
     local -a dirs=(
+        $shims
         $HOME/.grok/bin(N/)
         $PYENV_ROOT/shims
         $PYENV_ROOT/bin
@@ -57,7 +60,10 @@ function _dotfiles_path_prepend() {
         if [[ -n $NVM_BIN ]] && (( ${path[(Ie)$NVM_BIN]} )); then
             dirs=(${dirs:#$HOME/.nvm/current/bin})
         fi
-        path=(${dirs:|path} $path)
+        local -a before=()
+        local -i i=${path[(Ie)$shims]}
+        (( i )) && before=(${path[1,i-1]})
+        path=(${before:|dirs} $shims ${dirs:|path} $path)
     fi
 }
 _dotfiles_path_prepend

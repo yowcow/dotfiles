@@ -7,7 +7,7 @@ These are my personal configuration files for my development environment, meticu
 *   **Automated Setup:** Quickly set up a consistent development environment on new machines with a single command.
 *   **Modular Organization:** Configuration files are logically grouped, making it easy to find and manage settings for various applications.
 *   **Version Controlled:** All configurations are tracked with Git, allowing for easy rollback, history tracking, and synchronization.
-*   **Language Tool Management:** Includes commands to update and manage language-specific tools (Go, Node.js, Python, Rust).
+*   **Language Tool Management:** Installs CLI tools at locked versions through [mise](https://mise.jdx.dev), and includes commands to update and manage language-specific tools (Go, Node.js, Python, Rust).
 *   **Custom Scripts:** A dedicated directory for personal scripts and binaries to extend functionality.
 
 ## Prerequisites
@@ -17,7 +17,7 @@ Before you begin, ensure you have the following installed:
 *   `make`: Essential for running the installation and management commands.
 *   `git`: Required for cloning the repository and its external dependencies under `_modules/`.
 *   **SSH access to GitHub**: `_modules/` dependencies (e.g. `fzf`, `nvm`, `pyenv`, `goenv`) are cloned via `git@github.com:...`, so your SSH key must already be registered with GitHub.
-*   `curl` and `jq`: Required for virtually **any** `make` invocation, not just `update/versioned` — the Makefile resolves `TMUX_VERSION` via the GitHub API (`curl` piped into `jq`) at parse time, before any target runs, unless you override it with `TMUX_VERSION=<version>`. They're also used to resolve and download release assets for other versioned tools (e.g. aws-vault).
+*   `curl` and `jq`: Required for virtually **any** `make` invocation, not just `update/versioned` — the Makefile resolves `TMUX_VERSION` via the GitHub API (`curl` piped into `jq`) at parse time, before any target runs, unless you override it with `TMUX_VERSION=<version>`. They're also used to resolve and download release assets for other versioned tools (e.g. docker-buildx). `curl` also downloads the mise installer when mise is missing.
 *   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
 *   tmux build dependencies (tmux is built from source via `autoreconf` + `./configure --enable-utf8proc`): on Debian/Ubuntu, `autoconf automake pkg-config libevent-dev libutf8proc-dev bison`; on macOS, `autoconf automake pkg-config libevent utf8proc`.
 *   Optional: AWS CLI v2 and Google Cloud CLI, used by the `aws` helpers in `zshrc` and the `gcloud` module in `starship.toml`. `make` does not install them: on Ubuntu, `sudo snap install --classic aws-cli` and `sudo snap install --classic google-cloud-sdk`; on Omarchy, `sudo pacman -S --needed aws-cli-v2 google-cloud-cli`. Afterwards the system's package updates keep them current.
@@ -34,9 +34,16 @@ Before you begin, ensure you have the following installed:
     cd ~/dotfiles
     ```
 
-3.  **Install the dotfiles:**
+3.  **Check `~/.tool-versions`:**
+    mise also reads this file, and `make install` fails when it names a tool or version that this repository does not lock. If it exists, remove the old entries (or the whole file) before `make install`:
 
-    `make install` links `SOURCES` plus the AI targets into `$HOME` and runs the shared installer `install/fzf`, then downloads `VERSIONED_TARGETS` (`install/versioned`); a failure in the installer aborts the run before that download.
+    ```bash
+    cat ~/.tool-versions
+    ```
+
+4.  **Install the dotfiles:**
+
+    `make install` links `SOURCES` plus the AI targets into `$HOME`, runs the shared installer `install/fzf` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)), then downloads `VERSIONED_TARGETS` (`install/versioned`); a failure in `install/fzf` or `install/tools` aborts the run before that download.
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`install/fzf`** runs `~/.fzf/install --no-bash --no-fish --completion --key-bindings --update-rc` after make has ensured `~/.fzf` and `~/.zshrc` exist — linked, except that an existing `~/.zshrc` newer than the tracked `zshrc` is left in place — so the installer always runs after them even under `make -j4`.
@@ -76,6 +83,7 @@ The `Makefile` includes a powerful `update` command designed to keep your enviro
 
 *   Pulls the latest changes for all external dependencies under `_modules/` (e.g., `fzf`, `nvm`).
 *   Reinstalls the shared installer: `install/fzf` (`~/.fzf/install --no-bash --no-fish --completion --key-bindings --update-rc`).
+*   Updates mise itself (`update/mise`, only when it is the copy in `~/.local/bin`), then upgrades the mise tools and rewrites the lock (`update/tools`).
 *   Installs/updates language-specific tools and package managers for Go, Node.js, Python, and Rust (`install/lang/*`), then cleans their caches (`update/lang/*`, e.g. `go clean`, `npm cache clean`, `pnpm store prune`, `uv cache clean`, `pip cache purge`, the cargo registry cache).
 *   Pulls Docker images (`install/docker`), then prunes (`update/docker`: `docker system prune -f`, `docker volume prune -f`).
 *   Updates the Codex CLI via `codex update` when `codex` is on PATH, otherwise skip.
@@ -86,9 +94,9 @@ The `Makefile` includes a powerful `update` command designed to keep your enviro
 
 Reinstall-type tools keep their install recipe in `install/X`.
 
-*   **`make update` runs the install recipes first.** It lists `install/fzf` as a prerequisite, and the language and Docker updates follow the same pattern with a cleanup step: `update/lang/*` lists `install/lang/*` as a prerequisite then cleans caches, and `update/docker` lists `install/docker` then prunes. `make install update` still runs each `install/X` exactly once.
-*   **`make update` alone links more than it updates.** It links `~/.fzf` and `~/.zshrc` (cloning `_modules/github.com/junegunn/fzf` if needed), and `~/.gitconfig` as a prerequisite of each `_modules` pull. As with `make install`, `~/.zshrc` may be replaced by the symlink without a backup; if your existing file is newer than the tracked `zshrc` it is left in place, and the fzf installer appends its snippet to it.
-*   **Failures abort before the later updates.** A failure in the installer or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the language, Docker, and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
+*   **`make update` runs the install recipes first.** It lists `install/fzf` as a prerequisite, and the language and Docker updates follow the same pattern with a cleanup step: `update/lang/*` lists `install/lang/*` as a prerequisite then cleans caches, and `update/docker` lists `install/docker` then prunes. `update/tools` does not run `install/tools`; `mise upgrade` also installs the tools that are missing. `make install update` still runs each `install/X` exactly once.
+*   **`make update` alone links more than it updates.** It links `~/.fzf` and `~/.zshrc` (cloning `_modules/github.com/junegunn/fzf` if needed) and `~/.config/mise`. It also links `~/.gitconfig`, as a prerequisite of each `_modules` pull. As with `make install`, `~/.zshrc` may be replaced by the symlink without a backup; if your existing file is newer than the tracked `zshrc` it is left in place, and the fzf installer appends its snippet to it.
+*   **Failures abort before the later updates.** A failure in `install/fzf`, in `update/tools`, or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the language, Docker, and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
 *   **The four agents keep both recipes.** `install/X` runs the official installer (`sh` for Codex, `bash` for Grok, Muse, and Claude) and `update/X` runs the tool's own update command; `make update` calls only `update/X`, so an agent that is not installed is skipped rather than installed. Each agent installer is downloaded to a temporary directory first, so a failed or empty download aborts instead of running an empty script.
 *   **When `update/X` reports no new release, re-run `make install/X`.**
 
@@ -98,17 +106,45 @@ To run the update:
 make update
 ```
 
-Versioned tools (e.g. tmux, aws-vault) are **not** refreshed by `make update` — because refreshing them rebuilds tmux from source, which is slow enough that it's left as an explicit, opt-in step:
+Versioned tools (e.g. tmux, docker-buildx) are **not** refreshed by `make update` — because refreshing them rebuilds tmux from source, which is slow enough that it's left as an explicit, opt-in step:
 
 ```bash
 make update/versioned
 ```
 
+### Tools managed by mise
+
+`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`.
+
+*   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
+*   `make update` runs `mise upgrade`, which rewrites the lock. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
+*   To keep a lock change, commit the lock on one machine. On the others, first drop any local lock change with `git restore config/mise/mise.lock`, because `git pull` stops when it would overwrite one. Then run `git pull` and `make install`.
+*   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
+*   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml`. Review the config, then run `mise trust` there.
+*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. `mise activate` is not used.
+*   If mise reports that a newer mise is required, run `make update/mise`. It updates only the copy in `~/.local/bin`; update any other one the way it was installed: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
+
+### Migrating an existing machine to mise
+
+1.  Before you pull this change, check `~/.tool-versions` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before.
+2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
+
+    ```bash
+    mv ~/.config/mise ~/.config/mise.bak
+    ```
+
+3.  Run `make install` and open a new shell.
+4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v aws-vault`.
+5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back.
+
+    *   aws-vault: `rm -f ~/.local/bin/aws-vault`
+
 ### Cleaning
 
 *   **`make clean`**: This command removes the symlinks created by `make install` from your home directory, effectively deactivating the dotfiles. It leaves in place:
-    *   downloaded binaries (`VERSIONED_TARGETS`, e.g. tmux, aws-vault);
+    *   downloaded binaries (`VERSIONED_TARGETS`, e.g. tmux, docker-buildx);
     *   files generated by `~/.fzf/install` (shell snippets outside `TARGETS`);
+    *   mise and the tools it installed (`~/.local/bin/mise`, `~/.local/share/mise`);
     *   the CLIs installed by `install/codex`, `install/grok`, `install/muse`, and `install/claude`, together with the state they keep under `$HOME`.
 *   **`make clean/versioned`**: Removes the downloaded binaries listed in `VERSIONED_TARGETS`.
 *   **`make realclean`**: Performs everything `make clean` does, and additionally removes the `_modules` directory, which contains the cloned external dependencies.
@@ -116,6 +152,7 @@ make update/versioned
 ## Structure
 
 *   `config/`: Houses configuration files for a wide array of applications, including a terminal emulator (`alacritty`), text editors (`nvim`), OpenCode (`opencode/opencode.jsonc`), and more.
+*   `config/mise/`: The tools managed by mise (`config.toml`) and their locked versions (`mise.lock`).
 *   `ai/`: Shared AI assistant guidelines (`GUIDELINES.md`).
     *   Skills are not here: they come from [`yowcow/dude`](https://github.com/yowcow/dude) through each agent's own plugin mechanism, with the install steps in that repository's README.
     *   On install, the shared guideline is applied to Claude, Gemini, Codex, Grok, OpenCode, and Muse (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.muse/AGENTS.md`).

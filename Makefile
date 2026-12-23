@@ -8,6 +8,7 @@ endif
 SOURCES := \
 	config/alacritty/alacritty.toml \
 	config/alacritty-theme \
+	config/mise \
 	config/muse/settings.json \
 	config/nvim \
 	config/opencode/cli.json \
@@ -86,7 +87,7 @@ ifndef TMUX_VERSION
 TMUX_VERSION := $(call github-latest,tmux/tmux)
 endif
 
-include mk/tools.mk mk/modules.mk mk/update.mk
+include mk/tools.mk mk/modules.mk mk/update.mk mk/mise.mk
 
 ##
 ## Top-level targets
@@ -94,7 +95,7 @@ include mk/tools.mk mk/modules.mk mk/update.mk
 all:
 	$(MAKE) install
 
-install: $(TARGETS) install/fzf
+install: $(TARGETS) install/fzf install/tools
 	$(MAKE) install/versioned
 
 # GIT_MODULES pulls are listed first so a serial `make update` pulls before it
@@ -108,7 +109,9 @@ install: $(TARGETS) install/fzf
 # prerequisites too, so `-j` also lets them run while a `_modules/*` pull is in
 # progress; they are sequenced after the pulls only in a serial run. Don't use
 # `-j` if your toolchains come from those trees.
-update: $(addprefix update/,$(GIT_MODULES)) install/fzf \
+# Under `-j`, install/tools and update/tools can overlap too, and both use
+# mise.lock, so run `make install update` serially.
+update: $(addprefix update/,$(GIT_MODULES)) install/fzf update/tools \
 		$(addprefix update/lang/,golang nodejs python3 rust) \
 		update/docker
 	$(MAKE) update/codex
@@ -130,6 +133,17 @@ $(AI_TARGETS): FORCE $(AI_GUIDELINES)
 	ln -sfn $(AI_GUIDELINES_ABS) $@
 
 $(HOME)/.config/alacritty-theme: $(ALACRITTY_THEME)
+	mkdir -p $(@D)
+	ln -sfn `pwd`/$< $@
+
+# FORCE, not the default fallback: a real directory newer than config/mise would
+# count as up to date, and an older one would get the symlink created inside it.
+$(HOME)/.config/mise: config/mise FORCE
+	@if [ -d $@ ] && [ ! -L $@ ]; then \
+		echo "$@ is a real directory, so it cannot be linked to this repository." >&2; \
+		echo "Move it away, then run make again: mv $@ $@.bak" >&2; \
+		exit 1; \
+	fi
 	mkdir -p $(@D)
 	ln -sfn `pwd`/$< $@
 

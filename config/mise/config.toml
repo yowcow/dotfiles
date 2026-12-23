@@ -1,0 +1,8 @@
+min_version = "2026.12.0"
+
+# lockfile_platforms is deliberately not set: this file applies to every
+# project, and mise before 2026.12.8 drops the platforms not listed here from a
+# project's mise.lock. mise keeps the platforms already recorded in the
+# mise.lock next to this file.
+[tools]
+aws-vault = "latest"
