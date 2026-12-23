@@ -9,7 +9,6 @@ SOURCES := \
 	config/sql-formatter/config.json \
 	config/starship.toml \
 	config/tmux/tmux.conf \
-	fzf \
 	gitconfig \
 	gitignore_global \
 	gnupg/gpg-agent.conf \
@@ -48,13 +47,11 @@ AI_GUIDELINES_ABS  := $(abspath $(AI_GUIDELINES))
 TARGETS := $(addprefix $(HOME)/.,$(SOURCES)) $(AI_TARGETS)
 
 ALACRITTY_THEME := _modules/github.com/alacritty/alacritty-theme
-FZF             := _modules/github.com/junegunn/fzf
 GOENV           := _modules/github.com/go-nv/goenv
 NVM             := _modules/github.com/nvm-sh/nvm
 PYENV           := _modules/github.com/pyenv/pyenv
 
 GIT_MODULES := $(ALACRITTY_THEME) \
-			   $(FZF) \
 			   $(GOENV) \
 			   $(NVM) \
 			   $(PYENV)
@@ -78,14 +75,14 @@ include mk/tools.mk mk/modules.mk mk/update.mk mk/mise.mk
 all:
 	$(MAKE) install
 
-install: $(TARGETS) install/fzf install/tools
+install: $(TARGETS) install/tools
 	$(MAKE) install/versioned
 
 # GIT_MODULES pulls are listed first so a serial `make update` pulls before it
 # installs. lang tools and docker are reinstall-type: update/lang/* and
 # update/docker list install/X as a prerequisite, then clean caches / prune.
 # With two goals (`make install update`) goal order wins when serial:
-# `install/fzf` runs before the pulls. Under `-j` that does
+# `install/tools` runs before the pulls. Under `-j` that does
 # not hold — the goals' prerequisite graphs run concurrently, so pulls may
 # interleave with the installers; the only guarantee is that each `install/X`
 # runs once per invocation. `update/lang/*` and `update/docker` are
@@ -94,7 +91,7 @@ install: $(TARGETS) install/fzf install/tools
 # `-j` if your toolchains come from those trees.
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
-update: $(addprefix update/,$(GIT_MODULES)) install/fzf update/tools \
+update: $(addprefix update/,$(GIT_MODULES)) update/tools \
 		$(addprefix update/lang/,golang nodejs python3 rust) \
 		update/docker
 	$(MAKE) update/codex
@@ -130,15 +127,6 @@ $(HOME)/.config/mise: config/mise FORCE
 	mkdir -p $(@D)
 	ln -sfn `pwd`/$< $@
 
-$(HOME)/.fzf: $(FZF)
-	ln -sfn `pwd`/$< $@
-
-# Reinstall-type tools keep their only recipe here; update lists install/X as a
-# prerequisite so a combined `make install update` runs each installer once.
-# Order-only: the installer appends to ~/.zshrc, so the symlinks must exist first.
-install/fzf: | $(HOME)/.fzf $(HOME)/.zshrc
-	$(HOME)/.fzf/install --no-bash --no-fish --completion --key-bindings --update-rc
-
 $(HOME)/.goenv: $(GOENV)
 	ln -sfn `pwd`/$< $@
 
@@ -163,4 +151,4 @@ $(HOME)/.%: %
 
 FORCE:
 
-.PHONY: all install update clean realclean install/fzf
+.PHONY: all install update clean realclean
