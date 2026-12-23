@@ -126,7 +126,7 @@ make update/versioned
 
 ### Migrating an existing machine to mise
 
-1.  Check `~/.tool-versions` as in the installation steps, and remove the old entries before going on.
+1.  Before you pull this change, check `~/.tool-versions` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before.
 2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
 
     ```bash
