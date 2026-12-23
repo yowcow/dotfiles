@@ -8,12 +8,13 @@
 # is used; ~/.local/bin is only a fallback for when it is not on PATH yet.
 mise-path = export PATH="$$PATH:$(HOME)/.local/bin"
 
-DOCKER_PLUGINS := $(addprefix $(HOME)/.docker/cli-plugins/,docker-buildx docker-mcp)
+DOCKER_PLUGIN_DIR := $(HOME)/.docker/cli-plugins
+DOCKER_PLUGINS    := $(addprefix $(DOCKER_PLUGIN_DIR)/,docker-buildx docker-mcp)
 
 # Run after mise, not as prerequisites: a failed install must not replace
 # working plugin files with dangling links. The links name the shims, not
 # installs/<tool>/latest, which is the newest installed version, not the locked one.
-link-docker-plugins = mkdir -p $(HOME)/.docker/cli-plugins && ln -sf $(addprefix $(HOME)/.local/share/mise/shims/,$(notdir $(DOCKER_PLUGINS))) $(HOME)/.docker/cli-plugins/
+link-docker-plugins = mkdir -p $(DOCKER_PLUGIN_DIR) && ln -sf $(addprefix $(HOME)/.local/share/mise/shims/,$(notdir $(DOCKER_PLUGINS))) $(DOCKER_PLUGIN_DIR)/
 
 install/mise:
 	@$(mise-path); if ! command -v mise >/dev/null; then \
