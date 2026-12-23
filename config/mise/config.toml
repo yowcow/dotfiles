@@ -6,8 +6,9 @@ min_version = "2026.12.0"
 # mise.lock next to this file.
 [settings]
 idiomatic_version_file_enable_tools = ["go"]
-# mise reads the go line of these files as an exact version, and prefers it to
-# .go-version. To Go it is only the minimum version.
+# mise reads the toolchain line of these files, or without one a go line with a
+# patch version, as an exact version, and prefers it to .go-version. To Go, both
+# lines are only minimum versions.
 idiomatic_version_file_disable_files = ["go:go.mod", "go:go.work"]
 # Leave `go install` writing to ~/go/bin. By default mise points it at the
 # directory of the active Go version, which an upgrade removes.
