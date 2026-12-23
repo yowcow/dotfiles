@@ -14,6 +14,7 @@ return {
         "phpdoc",
         "pod",
         "proto",
+        "puppet",
         "sql",
         "textproto",
         "zsh",
