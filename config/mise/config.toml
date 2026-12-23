@@ -12,6 +12,9 @@ idiomatic_version_file_disable_files = ["go:go.mod", "go:go.work"]
 # Leave `go install` writing to ~/go/bin. By default mise points it at the
 # directory of the active Go version, which an upgrade removes.
 go.set_gobin = false
+# go finds its own GOROOT. If mise set it, programs started through a shim would
+# pass it on, and a Go from outside mise would then use the wrong one.
+go.set_goroot = false
 
 [tools]
 aws-vault = "latest"
