@@ -136,13 +136,14 @@ make update
     *   docker-buildx and docker-mcp: nothing to remove; `make install` replaced the old files with links.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
-            1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`) and run `unset _KERL_ACTIVE_DIR` in the shell you use for the next commands, because kerl does not delete the active installation, and even a new tmux pane can inherit that variable.
-            2.  Run `kerl list installations` and `kerl list builds`.
-            3.  Delete each one with `kerl delete installation <directory>` and `kerl delete build <build_name>`.
+            1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
+            2.  Run `unset _KERL_ACTIVE_DIR` in the shell you use for the next commands, because kerl does not delete the active installation, and even a new tmux pane can inherit that variable.
+            3.  Run `kerl list installations` and `kerl list builds`.
+            4.  Delete each one with `kerl delete installation <directory>` and `kerl delete build <build_name>`.
         *   kerl, only after the item above: `rm -rf ~/.local/bin/kerl ~/.kerl`
         *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
         *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
-        *   Erlang language servers installed by neovim: in neovim, run `:MasonUninstall erlang-ls`, and `:MasonUninstall elp` if `:Mason` lists it. Until then, neovim still starts `elp` for Erlang files.
+        *   Erlang language servers installed by neovim: in neovim, open `:Mason`, then run `:MasonUninstall <name>` for each of `erlang-ls` and `elp` that is under Installed. Until then, neovim still starts `elp` for Erlang files.
     *   buf.pl: `rm -f ~/.local/bin/buf.pl`
 
 ### Cleaning
