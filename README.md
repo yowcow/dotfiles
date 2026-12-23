@@ -17,8 +17,9 @@ Before you begin, ensure you have the following installed:
 *   `make`: Essential for running the installation and management commands.
 *   `git`: Required for cloning the repository and its external dependencies under `_modules/`.
 *   **SSH access to GitHub**: `_modules/` dependencies (e.g. `nvm`, `pyenv`, `goenv`) are cloned via `git@github.com:...`, so your SSH key must already be registered with GitHub.
-*   `curl` and `jq`: `make install` uses them to download rebar3 (through the GitHub API) and kerl. `curl` also downloads the mise installer when mise is missing.
+*   `curl`: `make install` uses it to download the mise installer when mise is missing, and the agent installers are downloaded with it.
 *   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
+*   Optional: `jq`, used by an `aws` helper in `zshrc` and by the JSON formatting in neovim. `make` does not install it.
 *   Optional: AWS CLI v2 and Google Cloud CLI, used by the `aws` helpers in `zshrc` and the `gcloud` module in `starship.toml`. `make` does not install them: on Ubuntu, `sudo snap install --classic aws-cli` and `sudo snap install --classic google-cloud-sdk`; on Omarchy, `sudo pacman -S --needed aws-cli-v2 google-cloud-cli`. Afterwards the system's package updates keep them current.
 
 ## Installation
@@ -42,7 +43,7 @@ Before you begin, ensure you have the following installed:
 
 4.  **Install the dotfiles:**
 
-    `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)), then downloads `VERSIONED_TARGETS` (`install/versioned`); a failure in `install/tools` aborts the run before that download.
+    `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`~/.zshenv`** is linked like `~/.zshrc`: an existing file older than the tracked `zshenv` is replaced without a backup, and a newer one is left in place. The tracked `zshenv` sets `skip_global_compinit=1` so that Ubuntu's `/etc/zsh/zshrc` skips its own `compinit` and only the one in `zshrc` runs; a `~/.zshenv` left in place keeps both. The tracked `zshenv` also sets the static environment variables and `PATH`, so a `~/.zshenv` left in place lacks those too.
@@ -103,12 +104,6 @@ To run the update:
 make update
 ```
 
-Versioned tools (rebar3 and kerl) are **not** refreshed by `make update`. To download them again:
-
-```bash
-make update/versioned
-```
-
 ### Tools managed by mise
 
 `config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. The directory is linked to `~/.config/mise`.
@@ -139,14 +134,23 @@ make update/versioned
     *   tmux: `rm -f ~/.local/bin/tmux ~/.local/share/man/man1/tmux.1`. The mise tmux has no man page, so `man tmux` then works only if an OS package provides one. A tmux server that is already running stays on the old version until it exits. `tmux kill-server` ends it together with all of its sessions, so save your work first.
     *   fzf: `rm -f ~/.fzf ~/.fzf.zsh`, and in this repository `rm -rf _modules/github.com/junegunn`. The mise fzf does not include the `fzf-tmux` and `fzf-preview.sh` commands; use `fzf --tmux` instead of `fzf-tmux`. If your own config sets `FZF_TMUX` or `FZF_TMUX_OPTS`, remove it, because the key bindings then call `fzf-tmux`. If your `~/.zshrc` is not the symlink to this repository, also replace its `~/.fzf.zsh` line with the `fzf --zsh` line from this repository's `zshrc`.
     *   docker-buildx and docker-mcp: nothing to remove; `make install` replaced the old files with links.
+    *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
+        *   Erlang built with kerl:
+            1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
+            2.  Run `unset _KERL_ACTIVE_DIR` in the shell you use for the next commands, because kerl does not delete the active installation, and even a new tmux pane can inherit that variable.
+            3.  Run `kerl list installations`.
+            4.  Delete each one with `kerl delete installation <directory>`.
+        *   kerl, only after the item above: `rm -rf ~/.local/bin/kerl ~/.kerl`
+        *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
+        *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
+        *   Erlang language servers installed by neovim: in neovim, open `:Mason`, then run `:MasonUninstall <name>` for each of `erlang-ls` and `elp` that is under Installed. Until then, neovim still starts `elp` for Erlang files.
+    *   buf.pl: `rm -f ~/.local/bin/buf.pl`
 
 ### Cleaning
 
 *   **`make clean`**: This command removes the symlinks created by `make install` from your home directory, effectively deactivating the dotfiles. It leaves in place:
-    *   downloaded binaries (`VERSIONED_TARGETS`: rebar3 and kerl);
     *   mise and the tools it installed (`~/.local/bin/mise`, `~/.local/share/mise`);
     *   the CLIs installed by `install/codex`, `install/grok`, `install/muse`, and `install/claude`, together with the state they keep under `$HOME`.
-*   **`make clean/versioned`**: Removes the downloaded binaries listed in `VERSIONED_TARGETS`.
 *   **`make realclean`**: Performs everything `make clean` does, and additionally removes the `_modules` directory, which contains the cloned external dependencies.
 
 ## Structure

@@ -100,7 +100,6 @@ install/lang/rust: RUSTUP_COMPONENTS := \
 	rustfmt
 install/lang/rust: CARGO_PKGS := \
 	cargo-update \
-	efmt \
 	stylua
 install/lang/rust:
 	@if command -v rustup >/dev/null; then \
