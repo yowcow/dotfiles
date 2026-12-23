@@ -130,7 +130,7 @@ make update
     mv ~/.config/mise ~/.config/mise.bak
     ```
 
-3.  Run `make install`, then log out and back in. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH`, so they keep using the old Go.
+3.  Run `make install`, then log out and back in. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH` and `GOPATH`, so they keep using the old Go.
 4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v tmux`.
 5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back. The Docker plugins are the exception: after a revert, run `rm -f ~/.docker/cli-plugins/docker-buildx ~/.docker/cli-plugins/docker-mcp`, then `make install`.
 
