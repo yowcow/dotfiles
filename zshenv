@@ -18,9 +18,9 @@ export AWS_SESSION_TOKEN_TTL="${AWS_SESSION_TOKEN_TTL:-12h}"
 export AWS_ASSUME_ROLE_TTL="${AWS_ASSUME_ROLE_TTL:-12h}"
 export AWS_FEDERATION_TOKEN_TTL="${AWS_FEDERATION_TOKEN_TTL:-12h}"
 export GOPATH="${GOPATH:-$HOME/go}"
-export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-# Keep the versions that projects name in .go-version out of config/mise/mise.lock.
+# Keep the versions that projects name in .go-version and .python-version out of
+# config/mise/mise.lock.
 # Not in config/mise/config.toml: mise before 2026.12.8 does not know the setting
 # and would print a warning every time a shim runs.
 export MISE_LOCKFILE_IDIOMATIC_VERSION_FILES="${MISE_LOCKFILE_IDIOMATIC_VERSION_FILES:-false}"
@@ -40,8 +40,6 @@ function _dotfiles_path_prepend() {
     local -a dirs=(
         $shims
         $HOME/.grok/bin(N/)
-        $PYENV_ROOT/shims
-        $PYENV_ROOT/bin
         $PNPM_HOME/bin
         $HOME/go/bin
         $HOME/.rye/shims

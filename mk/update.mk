@@ -1,36 +1,3 @@
-install/lang/python3: PIPXPKGS := \
-	ansible \
-	ninja \
-	pre-commit \
-	qmk \
-	shandy-sqlfmt \
-	uv
-install/lang/python3: SERENA_PYTHON ?= 3.13
-install/lang/python3: SERENA_VERSION := 1.7.0
-install/lang/python3: UVTOOLS := \
-	serena-agent==$(SERENA_VERSION)
-install/lang/python3:
-	@if command -v pipx >/dev/null; then \
-		echo "Installing Python tools..."; \
-		for pkg in $(PIPXPKGS); do \
-			pipx upgrade --include-injected $$pkg || pipx install --include-deps $$pkg; \
-		done; \
-	fi
-	@if command -v uv >/dev/null; then \
-		echo "Installing uv tools..."; \
-		for pkg in $(UVTOOLS); do \
-			uv tool install -p $(SERENA_PYTHON) $$pkg; \
-		done; \
-	fi
-
-update/lang/python3: install/lang/python3
-	@if command -v uv >/dev/null; then \
-		uv cache clean; \
-	fi
-	@if command -v pip >/dev/null; then \
-		pip cache purge; \
-	fi
-
 install/lang/rust: RUSTUP_COMPONENTS := \
 	rust-analyzer \
 	rust-src \
@@ -146,4 +113,4 @@ update/claude: FORCE
 		echo "Claude CLI not installed, skipping."; \
 	fi
 
-.PHONY: install/lang/python3 install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/python3 update/lang/rust update/docker update/codex update/grok update/muse update/claude
+.PHONY: install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/rust update/docker update/codex update/grok update/muse update/claude

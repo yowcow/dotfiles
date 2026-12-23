@@ -172,6 +172,29 @@ version = "0.25.0"
 backend = "go:golang.org/x/tools/gopls"
 specifiers = ["latest"]
 
+[[tools.ninja]]
+version = "1.13.2"
+backend = "aqua:ninja-build/ninja"
+specifiers = ["latest"]
+
+[tools.ninja."platforms.linux-arm64"]
+checksum = "sha256:fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc"
+checksum_source = "mise-versions"
+url = "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux-aarch64.zip"
+url_api = "https://api.github.com/repos/ninja-build/ninja/releases/assets/318864579"
+
+[tools.ninja."platforms.linux-x64"]
+checksum = "sha256:5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6"
+checksum_source = "mise-versions"
+url = "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip"
+url_api = "https://api.github.com/repos/ninja-build/ninja/releases/assets/318865358"
+
+[tools.ninja."platforms.macos-arm64"]
+checksum = "sha256:c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b"
+checksum_source = "mise-versions"
+url = "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip"
+url_api = "https://api.github.com/repos/ninja-build/ninja/releases/assets/318863524"
+
 [[tools.node]]
 version = "26.15.1"
 backend = "core:node"
@@ -356,6 +379,94 @@ checksum_source = "mise-versions"
 url = "https://github.com/grpc/grpc-go/releases/download/cmd/protoc-gen-go-grpc/v1.6.2/protoc-gen-go-grpc.v1.6.2.darwin.arm64.tar.gz"
 url_api = "https://api.github.com/repos/grpc/grpc-go/releases/assets/417609788"
 
+[[tools."pypi:ansible"]]
+version = "15.1.0"
+backend = "pypi:ansible"
+specifiers = ["latest"]
+uv = { path = "locks/pypi-ansible/15.1.0~43f74257", digest = "sha256:af61857a67b8217c2d1df2a843e240d55899332b5cd4e0f1610c7647202fa03f" }
+
+[tools."pypi:ansible".options]
+expose = '["ansible-core"]'
+python = "3.15"
+
+[[tools."pypi:oraios/serena"]]
+version = "v1.7.0"
+backend = "pypi:oraios/serena"
+specifiers = ["1.7.0"]
+
+[tools."pypi:oraios/serena".options]
+python = "3.13"
+
+[[tools."pypi:pre-commit"]]
+version = "4.7.0"
+backend = "pypi:pre-commit"
+specifiers = ["latest"]
+uv = { path = "locks/pypi-pre-commit/4.7.0~bdf8c390", digest = "sha256:839cd5bd7f111871c7816b3ee2a426da54cb4a3257e6cdb8f732bc4621f2f245" }
+
+[tools."pypi:pre-commit".options]
+python = "3.15"
+
+[[tools."pypi:qmk"]]
+version = "1.2.0"
+backend = "pypi:qmk"
+specifiers = ["latest"]
+uv = { path = "locks/pypi-qmk/1.2.0~a92bf5c6", digest = "sha256:adf4ae8e652de16ec57a6d47e1d72d59857174411c5f54afba20e423ea6b921f" }
+
+[tools."pypi:qmk".options]
+python = "3.15"
+
+[[tools."pypi:shandy-sqlfmt"]]
+version = "0.32.0"
+backend = "pypi:shandy-sqlfmt"
+specifiers = ["latest"]
+uv = { path = "locks/pypi-shandy-sqlfmt/0.32.0~5006a991", digest = "sha256:57815c1919f7151d1e4e7f64cba0dbeac40ce15045a01d5f6d794ca92a685c2d" }
+
+[tools."pypi:shandy-sqlfmt".options]
+python = "3.15"
+
+[[tools.python]]
+version = "3.15.3"
+backend = "core:python"
+specifiers = [
+    "3.15",
+    "latest",
+]
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:f3cc37a6c2bc9e6e7b1dbae6c4b831a9c40721e06030b8421d0dc1669057e46d"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64"]
+checksum = "sha256:8b24d2ebd7326059c68fabc9101526523421fc54b3a56e89e77b113111677da5"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-arm64"]
+checksum = "sha256:84b278fa787bc1df60ca98b94e717170ac663718e63e0babaa5777d152578646"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[[tools.python]]
+version = "3.13.18"
+backend = "core:python"
+specifiers = ["3.13"]
+
+[tools.python."platforms.linux-arm64"]
+checksum = "sha256:6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.linux-x64"]
+checksum = "sha256:ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.macos-arm64"]
+checksum = "sha256:d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
 [[tools.staticcheck]]
 version = "2026.2.2"
 backend = "aqua:dominikh/go-tools/staticcheck"
@@ -401,6 +512,29 @@ checksum = "sha256:548ea629c0439c44d8fdae413af509aa26e1ede9fc579fd9bdd731ef7d918
 checksum_source = "mise-versions"
 url = "https://github.com/tmux/tmux-builds/releases/download/v3.8a/tmux-3.8a-macos-arm64.tar.gz"
 url_api = "https://api.github.com/repos/tmux/tmux-builds/releases/assets/860198945"
+
+[[tools.uv]]
+version = "0.14.0"
+backend = "aqua:astral-sh/uv"
+specifiers = ["latest"]
+
+[tools.uv."platforms.linux-arm64"]
+checksum = "sha256:8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257719"
+provenance = "github-attestations"
+
+[tools.uv."platforms.linux-x64"]
+checksum = "sha256:5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258101"
+provenance = "github-attestations"
+
+[tools.uv."platforms.macos-arm64"]
+checksum = "sha256:9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257654"
+provenance = "github-attestations"
 
 [[tools.yamlfmt]]
 version = "0.21.0"
