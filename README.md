@@ -138,8 +138,8 @@ make update
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
             2.  Run `unset _KERL_ACTIVE_DIR` in the shell you use for the next commands, because kerl does not delete the active installation, and even a new tmux pane can inherit that variable.
-            3.  Run `kerl list installations` and `kerl list builds`.
-            4.  Delete each one with `kerl delete installation <directory>` and `kerl delete build <build_name>`.
+            3.  Run `kerl list installations`.
+            4.  Delete each one with `kerl delete installation <directory>`.
         *   kerl, only after the item above: `rm -rf ~/.local/bin/kerl ~/.kerl`
         *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
         *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
