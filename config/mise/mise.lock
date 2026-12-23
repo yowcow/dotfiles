@@ -71,6 +71,29 @@ checksum_source = "mise-versions"
 url = "https://github.com/junegunn/fzf/releases/download/v0.76.0/fzf-0.76.0-darwin_arm64.tar.gz"
 url_api = "https://api.github.com/repos/junegunn/fzf/releases/assets/879721172"
 
+[[tools."github:anomalyco/opencode"]]
+version = "2.6.6"
+backend = "github:anomalyco/opencode"
+specifiers = ["latest"]
+
+[tools."github:anomalyco/opencode"."platforms.linux-arm64"]
+checksum = "sha256:503b9673ef2d38ff0ac9253388b9eb51a239d7d11af2fc8388d9872e0a67bba2"
+url = "https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/909543376"
+provenance = "github-attestations"
+
+[tools."github:anomalyco/opencode"."platforms.linux-x64"]
+checksum = "sha256:66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e"
+url = "https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/909543584"
+provenance = "github-attestations"
+
+[tools."github:anomalyco/opencode"."platforms.macos-arm64"]
+checksum = "sha256:bb743972e90a818371c432e7076646b7fb2872b94c8b3ebd31717de4c636253d"
+url = "https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-darwin-arm64.zip"
+url_api = "https://api.github.com/repos/anomalyco/opencode/releases/assets/909541954"
+provenance = "github-attestations"
+
 [[tools."github:docker/buildx"]]
 version = "0.39.1"
 backend = "github:docker/buildx"
@@ -149,6 +172,98 @@ version = "0.25.0"
 backend = "go:golang.org/x/tools/gopls"
 specifiers = ["latest"]
 
+[[tools.node]]
+version = "26.15.1"
+backend = "core:node"
+specifiers = ["lts"]
+
+[tools.node."platforms.linux-arm64"]
+checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
+
+[tools.node."platforms.macos-arm64"]
+checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
+
+[[tools."npm:@bytebase/dbhub"]]
+version = "1.5.0"
+aube = { path = "locks/npm-bytebase-dbhub/1.5.0", digest = "sha256:8845a9733abde6a105c5702a6a278636a6607718168a90292926f74431b33ae0" }
+backend = "npm:@bytebase/dbhub"
+specifiers = ["1.5.0"]
+
+[tools."npm:@bytebase/dbhub".provenance]
+repository = "github.com/bytebase/dbhub"
+
+[[tools."npm:@google/gemini-cli"]]
+version = "0.74.1"
+aube = { path = "locks/npm-google-gemini-cli/0.74.1~d2b13bea", digest = "sha256:cde76429d9a0444a5e3df69273ce97d8be308afaa4ef66111f9367015be5b094" }
+backend = "npm:@google/gemini-cli"
+specifiers = ["latest"]
+
+[tools."npm:@google/gemini-cli".options]
+allow_builds = '["@github/keytar"]'
+
+[[tools."npm:@modelcontextprotocol/inspector"]]
+version = "2.20.0"
+aube = { path = "locks/npm-modelcontextprotocol-inspector/2.20.0", digest = "sha256:ac4d79c684eab0b2fa722505571d1a658fc10288a627851cb9982b4749c0779d" }
+backend = "npm:@modelcontextprotocol/inspector"
+specifiers = ["latest"]
+
+[tools."npm:@modelcontextprotocol/inspector".provenance]
+repository = "github.com/modelcontextprotocol/inspector"
+
+[[tools."npm:aws-cdk"]]
+version = "2.1151.0"
+aube = { path = "locks/npm-aws-cdk/2.1151.0", digest = "sha256:f5cff29c222b11b7a2089d7be0f18d9fcabcddf21f9fb76e40b956b9b4425271" }
+backend = "npm:aws-cdk"
+specifiers = ["latest"]
+
+[tools."npm:aws-cdk".provenance]
+repository = "github.com/aws/aws-cdk-cli"
+
+[[tools."npm:intelephense"]]
+version = "1.18.5"
+aube = { path = "locks/npm-intelephense/1.18.5", digest = "sha256:6f38a9fa677d2fb29fde7a5a1058343db9d851d425058e9a05a7aef2cd1ee773" }
+backend = "npm:intelephense"
+specifiers = ["latest"]
+
+[[tools."npm:npm-check-updates"]]
+version = "23.1.1"
+aube = { path = "locks/npm-npm-check-updates/23.1.1", digest = "sha256:f2e78ecfd1bbcc92c3701f887eafe01d8fd95c3a65c845a112c95b2497acf4ac" }
+backend = "npm:npm-check-updates"
+specifiers = ["latest"]
+
+[[tools."npm:prettier"]]
+version = "3.10.3"
+aube = { path = "locks/npm-prettier/3.10.3", digest = "sha256:60536422fe59a2a25a90be783d6349c55d26a8f0d987d253e639e6470f3efe5a" }
+backend = "npm:prettier"
+specifiers = ["latest"]
+
+[[tools."npm:sql-formatter"]]
+version = "15.10.1"
+aube = { path = "locks/npm-sql-formatter/15.10.1", digest = "sha256:b73f9f801738bb5e6152d4b71e00ca927c3c14e3bacd97826f156f923a5a1600" }
+backend = "npm:sql-formatter"
+specifiers = ["latest"]
+
+[[tools."npm:typescript"]]
+version = "7.1.2"
+aube = { path = "locks/npm-typescript/7.1.2", digest = "sha256:0b55d5da4fc13e60abde9157379855fd7f019bc1e00b5efe783bbf1bd64dd964" }
+backend = "npm:typescript"
+specifiers = ["latest"]
+
+[[tools."npm:typescript-language-server"]]
+version = "6.1.0"
+aube = { path = "locks/npm-typescript-language-server/6.1.0", digest = "sha256:f86c7cfd9fe629ca833f239e754750b6d0cf1dd9524941638366bcaca28b85fe" }
+backend = "npm:typescript-language-server"
+specifiers = ["latest"]
+
+[tools."npm:typescript-language-server".provenance]
+repository = "github.com/typescript-language-server/typescript-language-server"
+
 [[tools.pinact]]
 version = "5.0.2"
 backend = "aqua:suzuki-shunsuke/pinact"
@@ -170,6 +285,29 @@ provenance = "github-attestations"
 checksum = "sha256:9b9545d53376654005daaee5ab736d579887205ca3df99925c8fe8358c6e7fdb"
 url = "https://github.com/suzuki-shunsuke/pinact/releases/download/v5.0.2/pinact_darwin_arm64.tar.gz"
 url_api = "https://api.github.com/repos/suzuki-shunsuke/pinact/releases/assets/675205643"
+provenance = "github-attestations"
+
+[[tools.pnpm]]
+version = "12.30.1"
+backend = "aqua:pnpm/pnpm"
+specifiers = ["latest"]
+
+[tools.pnpm."platforms.linux-arm64"]
+checksum = "sha256:678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790867"
+provenance = "github-attestations"
+
+[tools.pnpm."platforms.linux-x64"]
+checksum = "sha256:49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790856"
+provenance = "github-attestations"
+
+[tools.pnpm."platforms.macos-arm64"]
+checksum = "sha256:b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790862"
 provenance = "github-attestations"
 
 [[tools.protoc-gen-go]]

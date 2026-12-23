@@ -18,8 +18,6 @@ SOURCES := \
 	local/bin/update-env \
 	local/bin/vacuum \
 	luarocks.zsh \
-	nvm \
-	nvm.zsh \
 	ocamlinit \
 	perltidyrc \
 	pyenv \
@@ -44,11 +42,9 @@ AI_GUIDELINES_ABS  := $(abspath $(AI_GUIDELINES))
 TARGETS := $(addprefix $(HOME)/.,$(SOURCES)) $(AI_TARGETS)
 
 ALACRITTY_THEME := _modules/github.com/alacritty/alacritty-theme
-NVM             := _modules/github.com/nvm-sh/nvm
 PYENV           := _modules/github.com/pyenv/pyenv
 
 GIT_MODULES := $(ALACRITTY_THEME) \
-			   $(NVM) \
 			   $(PYENV)
 
 ifeq ($(shell make -v | head -1 | rev | cut -d' ' -f1 | rev | cut -d'.' -f1),3)
@@ -81,7 +77,7 @@ install: $(TARGETS) install/tools
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
 update: $(addprefix update/,$(GIT_MODULES)) update/tools \
-		$(addprefix update/lang/,nodejs python3 rust) \
+		$(addprefix update/lang/,python3 rust) \
 		update/docker
 	$(MAKE) update/codex
 	$(MAKE) update/grok
@@ -114,9 +110,6 @@ $(HOME)/.config/mise: config/mise FORCE
 		exit 1; \
 	fi
 	mkdir -p $(@D)
-	ln -sfn `pwd`/$< $@
-
-$(HOME)/.nvm: $(NVM)
 	ln -sfn `pwd`/$< $@
 
 $(HOME)/.pyenv: $(PYENV)

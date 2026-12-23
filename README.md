@@ -7,7 +7,7 @@ These are my personal configuration files for my development environment, meticu
 *   **Automated Setup:** Quickly set up a consistent development environment on new machines with a single command.
 *   **Modular Organization:** Configuration files are logically grouped, making it easy to find and manage settings for various applications.
 *   **Version Controlled:** All configurations are tracked with Git, allowing for easy rollback, history tracking, and synchronization.
-*   **Language Tool Management:** Installs Go and CLI tools at locked versions through [mise](https://mise.jdx.dev), and includes commands to update and manage language-specific tools (Node.js, Python, Rust).
+*   **Language Tool Management:** Installs Go, Node.js, and CLI tools at locked versions through [mise](https://mise.jdx.dev), and includes commands to update and manage language-specific tools (Python, Rust).
 *   **Custom Scripts:** A dedicated directory for personal scripts and binaries to extend functionality.
 
 ## Prerequisites
@@ -16,7 +16,7 @@ Before you begin, ensure you have the following installed:
 
 *   `make`: Essential for running the installation and management commands.
 *   `git`: Required for cloning the repository and its external dependencies under `_modules/`.
-*   **SSH access to GitHub**: `_modules/` dependencies (e.g. `nvm`, `pyenv`) are cloned via `git@github.com:...`, so your SSH key must already be registered with GitHub.
+*   **SSH access to GitHub**: `_modules/` dependencies (e.g. `pyenv`) are cloned via `git@github.com:...`, so your SSH key must already be registered with GitHub.
 *   `curl`: `make install` uses it to download the mise installer when mise is missing, and the agent installers are downloaded with it.
 *   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
 *   Optional: `jq`, used by an `aws` helper in `zshrc` and by the JSON formatting in neovim. `make` does not install it.
@@ -47,7 +47,7 @@ Before you begin, ensure you have the following installed:
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`~/.zshenv`** is linked like `~/.zshrc`: an existing file older than the tracked `zshenv` is replaced without a backup, and a newer one is left in place. The tracked `zshenv` sets `skip_global_compinit=1` so that Ubuntu's `/etc/zsh/zshrc` skips its own `compinit` and only the one in `zshrc` runs; a `~/.zshenv` left in place keeps both. The tracked `zshenv` also sets the static environment variables and `PATH`, so a `~/.zshenv` left in place lacks those too.
-    *   **`install/lang/*` and `install/docker`** are opt-in entry points: `make install` does not run them; `make update` does, before each corresponding `update/X` cleanup. To install them at setup time instead, name them explicitly, e.g. `make install/lang/nodejs install/lang/python3` (also `install/lang/rust`, `install/docker`).
+    *   **`install/lang/*` and `install/docker`** are opt-in entry points: `make install` does not run them; `make update` does, before each corresponding `update/X` cleanup. To install them at setup time instead, name them explicitly, e.g. `make install/lang/python3 install/lang/rust` (also `install/docker`).
     *   **`install/codex`, `install/grok`, `install/muse`, and `install/claude`** are also opt-in, and unlike `install/lang/*` and `install/docker`, `make update` does not run them either, so they must be run explicitly, e.g. `make install/codex`. Each one downloads that agent's official install script and runs it.
 
     ```bash
@@ -80,15 +80,14 @@ Before you begin, ensure you have the following installed:
 
 The `Makefile` includes a powerful `update` command designed to keep your environment current (in a serial run, in this order):
 
-*   Pulls the latest changes for all external dependencies under `_modules/` (e.g., `nvm`, `pyenv`).
+*   Pulls the latest changes for all external dependencies under `_modules/` (e.g., `pyenv`).
 *   Updates mise itself (`update/mise`, only when it is the copy in `~/.local/bin`), then upgrades the mise tools and rewrites the lock (`update/tools`).
-*   Installs/updates language-specific tools and package managers for Node.js, Python, and Rust (`install/lang/*`), then cleans their caches (`update/lang/*`, e.g. `npm cache clean`, `pnpm store prune`, `uv cache clean`, `pip cache purge`, the cargo registry cache).
+*   Installs/updates language-specific tools and package managers for Python and Rust (`install/lang/*`), then cleans their caches (`update/lang/*`, e.g. `uv cache clean`, `pip cache purge`, the cargo registry cache).
 *   Pulls Docker images (`install/docker`), then prunes (`update/docker`: `docker system prune -f`, `docker volume prune -f`).
 *   Updates the Codex CLI via `codex update` when `codex` is on PATH, otherwise skip.
 *   Updates the Grok CLI via `grok update` when `grok` is on PATH, otherwise skip.
 *   Updates Muse Code via official launcher sync (`MUSE_SYNC_UPDATE=1 muse --version`) when `muse` is on PATH, otherwise skip.
 *   Updates the Claude CLI via `claude update` when `claude` is on PATH, otherwise skip.
-*   Gemini CLI and OpenCode CLI are managed by pnpm global via `make install/lang/nodejs` (`npm` + `pnpm` bootstrapped with `npm -g`, remaining tools via pnpm global).
 
 Reinstall-type tools keep their install recipe in `install/X`.
 
@@ -106,31 +105,42 @@ make update
 
 ### Tools managed by mise
 
-`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. For the `go:` tools, which are built from source, it records only the version. The directory is linked to `~/.config/mise`.
+`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. For the `go:` tools, which are built from source, it records only the version. For the `npm:` tools, `config/mise/locks/` records the version and checksum of the package and all of its dependencies. The directory is linked to `~/.config/mise`.
 
 *   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
 *   `make update` runs `mise upgrade`, which rewrites the lock, then `mise install --locked`. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
-*   To keep a lock change, commit the lock on one machine. On the others, first drop any local lock change with `git restore config/mise/mise.lock`, because `git pull` stops when it would overwrite one. Then run `git pull` and `make install`.
-*   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
+*   To keep a lock change, commit `config/mise/mise.lock` and `config/mise/locks/` on one machine. On the others, first drop any local lock change with the two `git` commands in the next item, because `git pull` stops when it would overwrite one. Then run `git pull` and `make install`.
+*   To drop an unwanted lock change, run `git restore config/mise/mise.lock config/mise/locks`, `git clean -fd config/mise/locks`, and `make install`. The second command deletes the directories that an upgrade added.
 *   In a directory with a `.go-version`, `go` runs that version, and mise installs it on first use. Until it is installed, each prompt there is slow and starship prints a timeout warning; run `go version` once to install it. mise does not select a version from the `go` or `toolchain` line in `go.mod` or `go.work`, but Go itself downloads and runs a newer version when either line names one. `mise.lock` does not record the versions from `.go-version`, except with mise before 2026.12.8, or when the program that starts `go` did not get its environment from zsh; drop such a change as described above. The setting for this, `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES=false` in `zshenv`, applies to every project and overrides the project's own mise config. If a project's `mise.lock` pins tools from such version files, mise ignores those entries and a full `mise lock` removes them; run mise with `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES=true` there.
 *   `go install` puts commands in `~/go/bin`. `make` does not update them, and it does not clean Go's caches; to free the space, run `go clean -cache -modcache`.
 *   Upgrading Go does not rebuild the `go:` tools; each one is rebuilt only when its own version changes. If one of them fails on code that needs a newer Go than the one it was built with, rebuild it, e.g. `mise install --force "go:golang.org/x/tools/gopls"`.
 *   `staticcheck` is a prebuilt binary, so it cannot be rebuilt this way. If it reports `package requires newer Go version`, use `go run honnef.co/go/tools/cmd/staticcheck@latest ./...` until a release built with that Go is out. The `go` on `PATH` must itself be that version or newer.
+*   mise ignores `.nvmrc` and `.node-version`, so `node` runs the version in `config.toml` unless the project has a `mise.toml` or `.tool-versions` that names another. To run a project's own version, name it: `mise exec node@22 -- npm test` for one command, or `mise use node@22` to write it to a `mise.toml` in the project. If a project already names a version that is not installed, prompts there can be slow, with a starship timeout warning; run `node -v` once to install it.
+*   In a directory where a `mise.toml` or `.tool-versions` names a Node.js version, the `npm:` tools also run on that version. They can fail there if the version is older than they support; `dbhub`, for example, requires Node.js 22.5 or later. For such a project, use `mise exec` instead of `mise use`.
+*   Install other global packages with `pnpm add -g`. `npm install -g` puts them in the directory of the current Node.js version, so an upgrade of Node.js loses them, and they take the place of a mise tool with the same command name. `make` does not update packages installed either way, and it does not clean the caches; to free the space, run `npm cache clean --force` and `pnpm store prune`.
+*   `make update` does not update the dependencies of an `npm:` tool until the tool's own version changes. For `dbhub`, which is pinned, that means not until the pin changes. To update them sooner, e.g. for a security fix, run `mise lock --global --bump "npm:@bytebase/dbhub"`, then `make install`. For a tool set to `latest`, the same command also moves the tool to its newest version.
+*   By default, Gemini CLI updates itself with `npm install -g`, and `gemini` then runs that copy instead of the locked version. To prevent this, add this setting to `~/.gemini/settings.json`, which this repository does not manage. If it has already happened, also run `npm uninstall -g @google/gemini-cli`.
+
+    ```json
+    { "general": { "enableAutoUpdate": false } }
+    ```
+
+*   `typescript-language-server` needs `tsserver.js`, which TypeScript 7 does not include, and it does not use the `typescript` that mise installs. It works in projects that have TypeScript 6 or earlier in `node_modules`. For other projects, install TypeScript 6 or earlier somewhere and set `tsserver.fallbackPath` to its `lib/tsserver.js` in the editor's initialization options for the server.
 *   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml`. Review the config, then run `mise trust` there.
-*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. In such a shell, `go` also stays at the version selected when the program started, whatever `.go-version` says; run `mise exec -- go` there instead. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. The shells that a tmux server starts are not affected on either system: `zshenv` removes those directories there. A shell opened from a program that tmux starts without a shell, e.g. `tmux new-window nvim <file>`, can still have them. `mise activate` is not used.
+*   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. In such a shell, `go` and `node` also stay at the versions selected when the program started, whatever the files in the current directory say; run e.g. `mise exec -- node` there instead. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. The shells that a tmux server starts are not affected on either system: `zshenv` removes those directories there. A shell opened from a program that tmux starts without a shell, e.g. `tmux new-window nvim <file>`, can still have them. `mise activate` is not used.
 *   Docker reads its plugins from `~/.docker/cli-plugins`, so `make install` and `make update` link `docker-buildx` and `docker-mcp` there to the locked versions that mise installed, replacing any file already at those two paths. After an upgrade outside make, such as `omarchy update`, docker can keep using the old versions until you run either command.
 *   If mise reports that a newer mise is required, run `make update/mise`. It updates only the copy in `~/.local/bin`; update any other one the way it was installed: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
 
 ### Migrating an existing machine to mise
 
-1.  Before you pull this change, check `~/.tool-versions` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before. The exception is `go`: new shells no longer set up goenv, so `go` may be missing until you finish step 3.
+1.  Before you pull this change, check `~/.tool-versions` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before. The exceptions are Go and Node.js: new shells no longer set up goenv and nvm, so `go`, `node`, and the tools that run on Node.js, such as `dbhub`, may be missing or fail until you finish step 3.
 2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
 
     ```bash
     mv ~/.config/mise ~/.config/mise.bak
     ```
 
-3.  Run `make install`, then log out and back in. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH`, `GOPATH`, and `GOROOT`, so they keep using the old Go, and `go` can fail there once goenv is removed.
+3.  Run `make install`, then log out and back in. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH`, `GOPATH`, and `GOROOT`, and its nvm `PATH`, so they can keep using the old Go and Node.js, and `go` can fail there once goenv is removed.
 4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v tmux`.
 5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back. The Docker plugins are the exception: after a revert, run `rm -f ~/.docker/cli-plugins/docker-buildx ~/.docker/cli-plugins/docker-mcp`, then `make install`.
 
@@ -145,6 +155,17 @@ make update
             1.  Run `ls -d ~/go/[0-9]*` and look in each `bin` and `src` for anything you still need.
             2.  Reinstall other commands with `go install`.
             3.  Run `chmod -R u+w ~/go/[0-9]* && rm -rf ~/go/[0-9]*`. The `chmod` is needed because Go makes downloaded modules read-only.
+    *   Node.js:
+        *   Packages installed by the old recipe. An error that a package is not found can be ignored. Do not delete `~/.local/share/pnpm` itself, because it also holds the package store that your projects use:
+
+            ```bash
+            for p in @bytebase/dbhub @google/gemini-cli @modelcontextprotocol/inspector @opencode/cli aws-cdk intelephense neovim npm-check-updates prettier sql-formatter sql-formatter-cli typescript typescript-language-server; do pnpm remove -g "$p"; done
+            ```
+
+            `sql-formatter-cli` is no longer installed; use `sql-formatter`. The `neovim` package is no longer installed either, because Neovim did not find it. The mise OpenCode does not include the `opencode2` command; use `opencode`.
+        *   nvm:
+            1.  Run `ls ~/.nvm/versions/node/*/lib/node_modules` and reinstall anything you still need with `pnpm add -g`.
+            2.  Run `rm -rf ~/.nvm ~/.nvm.zsh`, and in this repository `rm -rf _modules/github.com/nvm-sh`. This also deletes the Node.js versions it installed.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
@@ -167,7 +188,7 @@ make update
 ## Structure
 
 *   `config/`: Houses configuration files for a wide array of applications, including a terminal emulator (`alacritty`), text editors (`nvim`), OpenCode (`opencode/opencode.jsonc`), and more.
-*   `config/mise/`: The tools managed by mise (`config.toml`) and their locked versions (`mise.lock`).
+*   `config/mise/`: The tools managed by mise (`config.toml`) and their locked versions (`mise.lock`, and `locks/` for the dependencies of the `npm:` tools).
 *   `ai/`: Shared AI assistant guidelines (`GUIDELINES.md`).
     *   Skills are not here: they come from [`yowcow/dude`](https://github.com/yowcow/dude) through each agent's own plugin mechanism, with the install steps in that repository's README.
     *   On install, the shared guideline is applied to Claude, Gemini, Codex, Grok, OpenCode, and Muse (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.muse/AGENTS.md`).
@@ -175,5 +196,5 @@ make update
     *   Since `~/.grok/AGENTS.md` and `~/.claude/CLAUDE.md` (which Grok also reads for Claude compatibility) are symlinks to the same source, Grok typically loads only the native `~/.grok/AGENTS.md`.
     *   `ai/tools/` holds tooling for measuring how the assistants are used (e.g. `measure-claude-code.py`, which aggregates Claude Code session cost); it is not an install target, since it runs from this repository rather than being symlinked into `$HOME`.
 *   `local/bin/`: A dedicated location for your custom shell scripts and personal binaries, which are typically added to your system's PATH.
-*   `_modules/`: Contains third-party tools and plugins cloned via SSH by the Makefile (not Git submodules — there is no `.gitmodules`), such as `nvm` (Node Version Manager) and `pyenv` (Python version manager).
+*   `_modules/`: Contains third-party tools and plugins cloned via SSH by the Makefile (not Git submodules — there is no `.gitmodules`), such as `pyenv` (Python version manager).
 *   `Makefile`: The central script that orchestrates the entire dotfile management process, handling installation, updates, and cleanup operations.

@@ -1,43 +1,3 @@
-# npm -g is used only to bootstrap npm + pnpm; everything else goes to pnpm global.
-install/lang/nodejs: NPM_PKGS := npm pnpm
-# tools managed by pnpm global (npm, yarn removed from the old bulk list)
-install/lang/nodejs: PNPM_PKGS := \
-	@google/gemini-cli \
-	@modelcontextprotocol/inspector \
-	@opencode/cli \
-	aws-cdk \
-	intelephense \
-	neovim \
-	npm-check-updates \
-	prettier \
-	sql-formatter \
-	sql-formatter-cli \
-	typescript \
-	typescript-language-server
-# packages whose build scripts must be allowed (carried over from NPM_ALLOW_SCRIPTS, minus yarn)
-install/lang/nodejs: PNPM_ALLOW_BUILD := @opencode/cli @modelcontextprotocol/inspector @github/keytar node-pty
-# pinned MCP, keep out of unpinned PNPM_PKGS
-install/lang/nodejs: DBHUB_VERSION := 1.5.0
-install/lang/nodejs:
-	@if command -v npm >/dev/null; then \
-		echo "Installing Node.js packages..."; \
-		set -e; \
-		export PNPM_HOME="$$HOME/.local/share/pnpm"; \
-		export PATH="$$PNPM_HOME/bin:$$PATH"; \
-		if command -v corepack >/dev/null; then corepack disable pnpm; fi; \
-		npm install -g --allow-remote=all --allow-scripts=pnpm $(NPM_PKGS); \
-		pnpm add -g $(foreach p,$(PNPM_ALLOW_BUILD),--allow-build=$(p)) $(PNPM_PKGS) @bytebase/dbhub@$(DBHUB_VERSION); \
-	fi
-
-update/lang/nodejs: install/lang/nodejs
-	@if command -v npm >/dev/null; then \
-		set -e; \
-		export PNPM_HOME="$$HOME/.local/share/pnpm"; \
-		export PATH="$$PNPM_HOME/bin:$$PATH"; \
-		npm cache clean --force; \
-		pnpm store prune; \
-	fi
-
 install/lang/python3: PIPXPKGS := \
 	ansible \
 	ninja \
@@ -186,4 +146,4 @@ update/claude: FORCE
 		echo "Claude CLI not installed, skipping."; \
 	fi
 
-.PHONY: install/lang/nodejs install/lang/python3 install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/nodejs update/lang/python3 update/lang/rust update/docker update/codex update/grok update/muse update/claude
+.PHONY: install/lang/python3 install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/python3 update/lang/rust update/docker update/codex update/grok update/muse update/claude

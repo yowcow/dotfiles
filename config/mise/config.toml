@@ -22,7 +22,9 @@ aws-vault = "latest"
 buf = "latest"
 fzf = "latest"
 go = "latest"
+node = "lts"
 pinact = "latest"
+pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
 staticcheck = "latest"
@@ -32,6 +34,23 @@ yamlfmt = "latest"
 "go:github.com/yowcow/ezserve" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
+# Pinned on purpose: agents start this MCP server, so do not make it "latest".
+"npm:@bytebase/dbhub" = "1.5.0"
+# keytar's install script only copies a prebuilt file, which Gemini needs to use
+# the OS keychain. node-pty is not allowed: its build fails the whole install
+# without python and a C++ compiler, and Gemini uses another prebuilt package.
+"npm:@google/gemini-cli" = { version = "latest", allow_builds = ["@github/keytar"] }
+"npm:@modelcontextprotocol/inspector" = "latest"
+"npm:aws-cdk" = "latest"
+"npm:intelephense" = "latest"
+"npm:npm-check-updates" = "latest"
+"npm:prettier" = "latest"
+"npm:sql-formatter" = "latest"
+"npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
+# Not the short name opencode: mise 2026.12.0 resolves it to npm:@opencode/cli,
+# which does not match a lock written by a newer mise.
+"github:anomalyco/opencode" = "latest"
 # Not aqua: it names the binary docker-cli-plugin-docker-buildx, but mk/mise.mk
 # links the plugin under its own file name, and docker looks for docker-buildx.
 "github:docker/buildx" = { version = "latest", bin = "docker-buildx" }

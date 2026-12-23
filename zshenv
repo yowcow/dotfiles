@@ -43,7 +43,6 @@ function _dotfiles_path_prepend() {
         $PYENV_ROOT/shims
         $PYENV_ROOT/bin
         $PNPM_HOME/bin
-        $HOME/.nvm/current/bin
         $HOME/go/bin
         $HOME/.rye/shims
         /opt/homebrew/opt/coreutils/libexec/gnubin(N/)
@@ -57,10 +56,6 @@ function _dotfiles_path_prepend() {
     if [[ $1 == --move ]]; then
         path=($dirs $path)
     else
-        # A parent that ran `nvm use` already put its node version on PATH.
-        if [[ -n $NVM_BIN ]] && (( ${path[(Ie)$NVM_BIN]} )); then
-            dirs=(${dirs:#$HOME/.nvm/current/bin})
-        fi
         local -a before=()
         local -i i=${path[(Ie)$shims]}
         (( i )) && before=(${path[1,i-1]})
