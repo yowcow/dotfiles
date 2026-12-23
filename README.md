@@ -115,7 +115,7 @@ make update
 *   `go install` puts commands in `~/go/bin`. `make` does not update them, and it does not clean Go's caches; to free the space, run `go clean -cache -modcache`.
 *   Upgrading Go does not rebuild the `go:` tools; each one is rebuilt only when its own version changes. If one of them fails on code that needs a newer Go than the one it was built with, rebuild it, e.g. `mise install --force "go:golang.org/x/tools/gopls"`.
 *   `staticcheck` is a prebuilt binary, so it cannot be rebuilt this way. If it reports `package requires newer Go version`, use `go run honnef.co/go/tools/cmd/staticcheck@latest ./...` until a release built with that Go is out. The `go` on `PATH` must itself be that version or newer.
-*   mise ignores `.nvmrc` and `.node-version`, so `node` runs the version in `config.toml` in every directory. To run a project's own version, name it: `mise exec node@22 -- npm test` for one command, or `mise use node@22` to write it to a `mise.toml` in the project. With that `mise.toml`, the `npm:` tools, such as `dbhub`, also run on that version in that directory.
+*   mise ignores `.nvmrc` and `.node-version`, so `node` runs the version in `config.toml` in every directory. To run a project's own version, name it: `mise exec node@22 -- npm test` for one command, or `mise use node@22` to write it to a `mise.toml` in the project. With that `mise.toml`, the `npm:` tools, such as `dbhub`, also run on that version in that directory. They can fail there if the version is older than they support; `dbhub`, for example, requires Node.js 22.5 or later. For such a project, use `mise exec` instead.
 *   Install other global packages with `pnpm add -g`. `npm install -g` puts them in the directory of the current Node.js version, so an upgrade of Node.js loses them, and they take the place of a mise tool with the same command name. `make` does not update packages installed either way, and it does not clean the caches; to free the space, run `npm cache clean --force` and `pnpm store prune`.
 *   By default, Gemini CLI updates itself with `npm install -g`, and `gemini` then runs that copy instead of the locked version. To prevent this, add this setting to `~/.gemini/settings.json`, which this repository does not manage. If it has already happened, also run `npm uninstall -g @google/gemini-cli`.
 
@@ -159,7 +159,7 @@ make update
             for p in @bytebase/dbhub @google/gemini-cli @modelcontextprotocol/inspector @opencode/cli aws-cdk intelephense neovim npm-check-updates prettier sql-formatter sql-formatter-cli typescript typescript-language-server; do pnpm remove -g "$p"; done
             ```
 
-            `sql-formatter-cli` is no longer installed; use `sql-formatter`. The mise OpenCode does not include the `opencode2` command; use `opencode`.
+            `sql-formatter-cli` is no longer installed; use `sql-formatter`. The `neovim` package is no longer installed either, because Neovim did not find it. The mise OpenCode does not include the `opencode2` command; use `opencode`.
         *   nvm:
             1.  Run `ls ~/.nvm/versions/node/*/lib/node_modules` and reinstall anything you still need with `pnpm add -g`.
             2.  Run `rm -rf ~/.nvm ~/.nvm.zsh`, and in this repository `rm -rf _modules/github.com/nvm-sh`. This also deletes the Node.js versions it installed.
