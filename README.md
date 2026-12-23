@@ -135,8 +135,11 @@ make update
     *   fzf: `rm -f ~/.fzf ~/.fzf.zsh`, and in this repository `rm -rf _modules/github.com/junegunn`. The mise fzf does not include the `fzf-tmux` and `fzf-preview.sh` commands; use `fzf --tmux` instead of `fzf-tmux`. If your own config sets `FZF_TMUX` or `FZF_TMUX_OPTS`, remove it, because the key bindings then call `fzf-tmux`. If your `~/.zshrc` is not the symlink to this repository, also replace its `~/.fzf.zsh` line with the `fzf --zsh` line from this repository's `zshrc`.
     *   docker-buildx and docker-mcp: nothing to remove; `make install` replaced the old files with links.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
-        *   Erlang built with kerl: first remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`) and open a new shell, because kerl does not delete the active installation. Then run `kerl list installations` and `kerl list builds`, and delete each one with `kerl delete installation <directory>` and `kerl delete build <build_name>`.
-        *   kerl, only after the step above: `rm -rf ~/.local/bin/kerl ~/.kerl`
+        *   Erlang built with kerl:
+            1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`) and run `unset _KERL_ACTIVE_DIR` in the shell you use for the next commands, because kerl does not delete the active installation, and even a new tmux pane can inherit that variable.
+            2.  Run `kerl list installations` and `kerl list builds`.
+            3.  Delete each one with `kerl delete installation <directory>` and `kerl delete build <build_name>`.
+        *   kerl, only after the item above: `rm -rf ~/.local/bin/kerl ~/.kerl`
         *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
         *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
         *   Erlang language servers installed by neovim: in neovim, run `:MasonUninstall erlang-ls`, and `:MasonUninstall elp` if `:Mason` lists it. Until then, neovim still starts `elp` for Erlang files.
