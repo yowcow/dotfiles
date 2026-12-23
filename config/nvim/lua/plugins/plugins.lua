@@ -4,7 +4,8 @@ return {
   { "junegunn/fzf.vim" },
   {
     "nvim-treesitter/nvim-treesitter",
-    opts = {},
+    -- Not the LazyVim erlang extra: it also enables erlangls, which needs a local Erlang.
+    opts = { ensure_installed = { "erlang" } },
   },
   {
     "yowcow/partial.nvim",

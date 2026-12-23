@@ -42,8 +42,7 @@ AI_MUSE_TARGET     := $(HOME)/.muse/AGENTS.md
 AI_TARGETS         := $(AI_CLAUDE_TARGET) $(AI_GEMINI_TARGET) $(AI_CODEX_TARGET) $(AI_GROK_TARGET) $(AI_OPENCODE_TARGET) $(AI_MUSE_TARGET)
 AI_GUIDELINES_ABS  := $(abspath $(AI_GUIDELINES))
 
-# TARGETS is symlinks only. Downloaded binaries live in
-# VERSIONED_TARGETS (mk/tools.mk) and are never removed by `clean`.
+# TARGETS is symlinks only.
 TARGETS := $(addprefix $(HOME)/.,$(SOURCES)) $(AI_TARGETS)
 
 ALACRITTY_THEME := _modules/github.com/alacritty/alacritty-theme
@@ -62,12 +61,7 @@ else
 MAKE := make -j4 -O
 endif
 
-# Resolve a release asset's real download URL straight from the GitHub API, instead of
-# hand-building URLs that break when a project's tag/asset naming drifts.
-#   $(1)=owner/repo  $(2)=asset-name prefix  $(3)=asset-name suffix
-github-asset-url = $(shell curl -fsSL "https://api.github.com/repos/$(1)/releases/latest" | jq -r '[.assets[]? | select((.name|startswith("$(2)")) and (.name|endswith("$(3)")))][0].browser_download_url // empty')
-
-include mk/tools.mk mk/modules.mk mk/update.mk mk/mise.mk
+include mk/modules.mk mk/update.mk mk/mise.mk
 
 ##
 ## Top-level targets
@@ -76,7 +70,6 @@ all:
 	$(MAKE) install
 
 install: $(TARGETS) install/tools
-	$(MAKE) install/versioned
 
 # GIT_MODULES pulls are listed first so a serial `make update` pulls before it
 # installs. lang tools and docker are reinstall-type: update/lang/* and
