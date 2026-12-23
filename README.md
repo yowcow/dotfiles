@@ -41,8 +41,6 @@ Before you begin, ensure you have the following installed:
     cat ~/.tool-versions
     ```
 
-    Check `~/.go-version` too: if it exists, its version is used instead of the locked Go everywhere under your home directory. Remove it unless you want that.
-
 4.  **Install the dotfiles:**
 
     `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
@@ -114,8 +112,9 @@ make update
 *   `make update` runs `mise upgrade`, which rewrites the lock, then `mise install --locked`. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
 *   To keep a lock change, commit the lock on one machine. On the others, first drop any local lock change with `git restore config/mise/mise.lock`, because `git pull` stops when it would overwrite one. Then run `git pull` and `make install`.
 *   To drop an unwanted lock change, run `git restore config/mise/mise.lock` and `make install`.
-*   In a directory with a `.go-version`, `go` runs that version, and mise installs it on first use. The `go` line in `go.mod` does not select a version. `mise.lock` does not record the versions from `.go-version`, except with mise before 2026.12.8, or when the program that starts `go` did not get its environment from zsh; drop such a change as described above.
-*   `go install` puts commands in `~/go/bin`. `make` does not update them.
+*   In a directory with a `.go-version`, `go` runs that version, and mise installs it on first use. Until it is installed, each prompt there is slow and starship prints a timeout warning; run `go version` once to install it. The `go` line in `go.mod` does not select a version. `mise.lock` does not record the versions from `.go-version`, except with mise before 2026.12.8, or when the program that starts `go` did not get its environment from zsh; drop such a change as described above.
+*   `go install` puts commands in `~/go/bin`. `make` does not update them, and it does not clean Go's caches; to free the space, run `go clean -cache -modcache`.
+*   Upgrading Go does not rebuild the `go:` tools. If `gopls` reports that a module needs a newer Go than the one it was built with, run `mise install --force "go:golang.org/x/tools/gopls"`.
 *   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml`. Review the config, then run `mise trust` there.
 *   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. In such a shell, `go` also stays at the version selected when the program started, whatever `.go-version` says; run `mise exec -- go` there instead. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. The shells that a tmux server starts are not affected on either system: `zshenv` removes those directories there. A shell opened from a program that tmux starts without a shell, e.g. `tmux new-window nvim <file>`, can still have them. `mise activate` is not used.
 *   Docker reads its plugins from `~/.docker/cli-plugins`, so `make install` and `make update` link `docker-buildx` and `docker-mcp` there to the locked versions that mise installed, replacing any file already at those two paths. After an upgrade outside make, such as `omarchy update`, docker can keep using the old versions until you run either command.
@@ -123,7 +122,7 @@ make update
 
 ### Migrating an existing machine to mise
 
-1.  Before you pull this change, check `~/.tool-versions` and `~/.go-version` as in the installation steps. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before.
+1.  Before you pull this change, check `~/.tool-versions` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before. The exception is `go`: new shells no longer set up goenv, so `go` may be missing until you finish step 3.
 2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
 
     ```bash
