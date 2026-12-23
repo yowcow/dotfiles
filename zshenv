@@ -66,6 +66,13 @@ function _dotfiles_path_prepend() {
         path=(${before:|dirs} $shims ${dirs:|path} $path)
     fi
 }
+
+# A tmux server started through a mise shim passes mise's install directories to
+# its panes, ahead of the shims. Not on $TMUX alone: `mise exec go@<version> -- zsh`
+# typed in a pane puts them there on purpose, and its parent is not the server.
+if [[ ${${TMUX%,*}##*,} == $PPID ]]; then
+    path=(${path:#$HOME/.local/share/mise/installs/*})
+fi
 _dotfiles_path_prepend
 if [[ -r "$HOME/.cargo/env" ]]; then
     . "$HOME/.cargo/env"
