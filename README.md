@@ -41,7 +41,7 @@ Before you begin, ensure you have the following installed:
     cat ~/.tool-versions
     ```
 
-    Check `~/.go-version` too: if it exists, its version is used instead of the locked Go everywhere under your home directory.
+    Check `~/.go-version` too: if it exists, its version is used instead of the locked Go everywhere under your home directory. Remove it unless you want that.
 
 4.  **Install the dotfiles:**
 
@@ -123,7 +123,7 @@ make update
 
 ### Migrating an existing machine to mise
 
-1.  Before you pull this change, check `~/.tool-versions` and `~/.go-version` as in the installation steps, and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before.
+1.  Before you pull this change, check `~/.tool-versions` and `~/.go-version` as in the installation steps. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before.
 2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
 
     ```bash
@@ -140,8 +140,11 @@ make update
     *   docker-buildx and docker-mcp: nothing to remove; `make install` replaced the old files with links.
     *   Go:
         *   goenv: `rm -rf ~/.goenv ~/.goenv.zsh`, and in this repository `rm -rf _modules/github.com/go-nv`. This also deletes the Go versions it installed.
-        *   Go commands installed by the old recipe: `rm -f ~/go/bin/{buf,ezserve,goimports,gopls,pinact,protoc-gen-buf-breaking,protoc-gen-buf-lint,protoc-gen-go,protoc-gen-go-grpc,staticcheck,yamlfmt}`
-        *   goenv kept a separate `GOPATH` for each Go version, such as `~/go/1.27.3`. Run `ls -d ~/go/[0-9]*` and look in each `bin` and `src` for anything you still need; reinstall other commands with `go install`. Then run `chmod -R u+w ~/go/[0-9]* && rm -rf ~/go/[0-9]*`; the `chmod` is needed because Go makes downloaded modules read-only.
+        *   Go commands installed by the old recipe: `rm -f ~/go/bin/{buf,ezserve,goimports,gopls,pinact,protoc-gen-go,protoc-gen-go-grpc,staticcheck,yamlfmt}`
+        *   goenv kept a separate `GOPATH` for each Go version, such as `~/go/1.27.3`:
+            1.  Run `ls -d ~/go/[0-9]*` and look in each `bin` and `src` for anything you still need.
+            2.  Reinstall other commands with `go install`.
+            3.  Run `chmod -R u+w ~/go/[0-9]* && rm -rf ~/go/[0-9]*`. The `chmod` is needed because Go makes downloaded modules read-only.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
