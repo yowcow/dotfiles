@@ -8,6 +8,20 @@
 # is used; ~/.local/bin is only a fallback for when it is not on PATH yet.
 mise-path = export PATH="$$PATH:$(HOME)/.local/bin"
 
+DOCKER_PLUGIN_DIR     := $(HOME)/.docker/cli-plugins
+DOCKER_PLUGIN_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
+		github-docker-buildx/global/docker-buildx \
+		github-docker-mcp-gateway/global/docker-mcp)
+DOCKER_PLUGINS        := $(addprefix $(DOCKER_PLUGIN_DIR)/,$(notdir $(DOCKER_PLUGIN_SOURCES)))
+
+# Run after mise, not as prerequisites: a failed install must not replace
+# working plugin files with dangling links. `mise install` points
+# installs/<tool>/global at the locked version. Not the shims: they fail in a
+# directory with an untrusted mise config, and `docker build` then falls back to
+# the legacy builder. Not installs/<tool>/latest: it is the newest installed
+# version, not the locked one.
+link-docker-plugins = mkdir -p $(DOCKER_PLUGIN_DIR) && ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
+
 install/mise:
 	@$(mise-path); if ! command -v mise >/dev/null; then \
 		echo "Installing mise..."; \
@@ -16,6 +30,7 @@ install/mise:
 
 install/tools: install/mise $(HOME)/.config/mise
 	$(mise-path); mise install --locked
+	$(link-docker-plugins)
 
 update/mise: install/mise
 	@$(mise-path); if [ "$$(command -v mise)" = "$(HOME)/.local/bin/mise" ]; then \
@@ -27,8 +42,11 @@ update/mise: install/mise
 
 # Does not list install/tools as a prerequisite, unlike update/lang/* and
 # update/docker: --locked would fail on a config change that the upgrade is
-# about to lock.
+# about to lock. The install after the upgrade is not redundant: the upgrade
+# leaves installs/<tool>/global, which the Docker plugin links use, on the old
+# version or missing.
 update/tools: update/mise $(HOME)/.config/mise
-	$(mise-path); mise upgrade
+	$(mise-path); mise upgrade && mise install --locked
+	$(link-docker-plugins)
 
 .PHONY: install/mise install/tools update/mise update/tools

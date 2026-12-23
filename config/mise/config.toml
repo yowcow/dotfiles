@@ -6,3 +6,10 @@ min_version = "2026.12.0"
 # mise.lock next to this file.
 [tools]
 aws-vault = "latest"
+fzf = "latest"
+tmux = "latest"
+# Not aqua: it names the binary docker-cli-plugin-docker-buildx, but mk/mise.mk
+# links the plugin under its own file name, and docker looks for docker-buildx.
+"github:docker/buildx" = { version = "latest", bin = "docker-buildx" }
+# docker/mcp-gateway publishes only prereleases; without this, "latest" finds no version.
+"github:docker/mcp-gateway" = { version = "latest", prerelease = true }

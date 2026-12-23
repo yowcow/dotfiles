@@ -54,8 +54,9 @@ export LANG=en_US.UTF-8
 [[ -f ~/.ssh/known_hosts ]] && \
     _cache_hosts=("${(f)$(awk -F'[, ]' 'NR<=200{print $1}' ~/.ssh/known_hosts)}")
 
-# FZF specifically look for this line, so leaving it as it is
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# Not in the current directory: an untrusted mise config there would stop the
+# shell at startup on the shim's trust prompt.
+command -v fzf >/dev/null && source <(cd -q / && fzf --zsh)
 
 for src in .goenv.zsh .luarocks.zsh .nvm.zsh .pyenv.zsh .ai-agents.zsh; do
     [ -f "$HOME/$src" ] && source "$HOME/$src"
