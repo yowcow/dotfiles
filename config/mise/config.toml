@@ -34,6 +34,7 @@ yamlfmt = "latest"
 "go:github.com/yowcow/ezserve" = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
+# Pinned on purpose: agents start this MCP server, so do not make it "latest".
 "npm:@bytebase/dbhub" = "1.5.0"
 # keytar's install script only copies a prebuilt file, which Gemini needs to use
 # the OS keychain. node-pty is not allowed: its build fails the whole install
