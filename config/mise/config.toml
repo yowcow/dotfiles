@@ -11,4 +11,5 @@ tmux = "latest"
 # Not aqua: its shim is named docker-cli-plugin-docker-buildx, and a shim picks
 # its tool from the name it is called by, so docker could not run it.
 "github:docker/buildx" = { version = "latest", bin = "docker-buildx" }
+# docker/mcp-gateway publishes only prereleases; without this, "latest" finds no version.
 "github:docker/mcp-gateway" = { version = "latest", prerelease = true }
