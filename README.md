@@ -139,7 +139,7 @@ make update
         *   kerl, only after the step above: `rm -rf ~/.local/bin/kerl ~/.kerl`
         *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
         *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
-        *   Erlang language servers installed by neovim: in neovim, run `:MasonUninstall erlang-ls`, and `:MasonUninstall elp` if `:Mason` lists it. Until then, neovim still starts them for Erlang files.
+        *   Erlang language servers installed by neovim: in neovim, run `:MasonUninstall erlang-ls`, and `:MasonUninstall elp` if `:Mason` lists it. Until then, neovim still starts `elp` for Erlang files.
     *   buf.pl: `rm -f ~/.local/bin/buf.pl`
 
 ### Cleaning
