@@ -4,10 +4,34 @@ min_version = "2026.12.0"
 # project, and mise before 2026.12.8 drops the platforms not listed here from a
 # project's mise.lock. mise keeps the platforms already recorded in the
 # mise.lock next to this file.
+[settings]
+idiomatic_version_file_enable_tools = ["go"]
+# mise reads the toolchain line of these files, or without one a go line with a
+# patch version, as an exact version, and prefers it to .go-version. To Go, both
+# lines are only minimum versions.
+idiomatic_version_file_disable_files = ["go:go.mod", "go:go.work"]
+# Leave `go install` writing to ~/go/bin. By default mise points it at the
+# directory of the active Go version, which an upgrade removes.
+go.set_gobin = false
+# go finds its own GOROOT. If mise set it, programs started through a shim would
+# pass it on, and a Go from outside mise would then use the wrong one.
+go.set_goroot = false
+
 [tools]
 aws-vault = "latest"
+buf = "latest"
 fzf = "latest"
+go = "latest"
+pinact = "latest"
+protoc-gen-go = "latest"
+protoc-gen-go-grpc = "latest"
+staticcheck = "latest"
 tmux = "latest"
+yamlfmt = "latest"
+# No prebuilt binaries are published for these, so the lock has only a version.
+"go:github.com/yowcow/ezserve" = "latest"
+"go:golang.org/x/tools/cmd/goimports" = "latest"
+"go:golang.org/x/tools/gopls" = "latest"
 # Not aqua: it names the binary docker-cli-plugin-docker-buildx, but mk/mise.mk
 # links the plugin under its own file name, and docker looks for docker-buildx.
 "github:docker/buildx" = { version = "latest", bin = "docker-buildx" }

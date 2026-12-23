@@ -1,26 +1,3 @@
-install/lang/golang: GOTOOLS := \
-	github.com/bufbuild/buf/cmd/buf@latest \
-	github.com/google/yamlfmt/cmd/yamlfmt@latest \
-	github.com/suzuki-shunsuke/pinact/cmd/pinact@latest \
-	github.com/yowcow/ezserve@latest \
-	golang.org/x/tools/cmd/goimports@latest \
-	golang.org/x/tools/gopls@latest \
-	google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest \
-	google.golang.org/protobuf/cmd/protoc-gen-go@latest \
-	honnef.co/go/tools/cmd/staticcheck@latest
-install/lang/golang:
-	@if command -v go >/dev/null; then \
-		echo "Installing Go tools..."; \
-		for p in $(GOTOOLS); do go install $$p; done; \
-		if command -v goenv >/dev/null; then goenv rehash; fi; \
-	fi
-
-update/lang/golang: install/lang/golang
-	@if command -v go >/dev/null; then \
-		go clean -cache; \
-		go clean -modcache; \
-	fi
-
 # npm -g is used only to bootstrap npm + pnpm; everything else goes to pnpm global.
 install/lang/nodejs: NPM_PKGS := npm pnpm
 # tools managed by pnpm global (npm, yarn removed from the old bulk list)
@@ -209,4 +186,4 @@ update/claude: FORCE
 		echo "Claude CLI not installed, skipping."; \
 	fi
 
-.PHONY: install/lang/golang install/lang/nodejs install/lang/python3 install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/golang update/lang/nodejs update/lang/python3 update/lang/rust update/docker update/codex update/grok update/muse update/claude
+.PHONY: install/lang/nodejs install/lang/python3 install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/nodejs update/lang/python3 update/lang/rust update/docker update/codex update/grok update/muse update/claude

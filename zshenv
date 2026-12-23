@@ -17,10 +17,13 @@ export AWS_VAULT_PASS_PREFIX="${AWS_VAULT_PASS_PREFIX:-aws-vault}"
 export AWS_SESSION_TOKEN_TTL="${AWS_SESSION_TOKEN_TTL:-12h}"
 export AWS_ASSUME_ROLE_TTL="${AWS_ASSUME_ROLE_TTL:-12h}"
 export AWS_FEDERATION_TOKEN_TTL="${AWS_FEDERATION_TOKEN_TTL:-12h}"
-export GOENV_ROOT="${GOENV_ROOT:-$HOME/.goenv}"
 export GOPATH="${GOPATH:-$HOME/go}"
 export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
+# Keep the versions that projects name in .go-version out of config/mise/mise.lock.
+# Not in config/mise/config.toml: mise before 2026.12.8 does not know the setting
+# and would print a warning every time a shim runs.
+export MISE_LOCKFILE_IDIOMATIC_VERSION_FILES="${MISE_LOCKFILE_IDIOMATIC_VERSION_FILES:-false}"
 
 # PATH is a set: a later duplicate is dropped, the first position wins.
 typeset -U path
@@ -41,8 +44,6 @@ function _dotfiles_path_prepend() {
         $PYENV_ROOT/bin
         $PNPM_HOME/bin
         $HOME/.nvm/current/bin
-        $GOENV_ROOT/bin
-        $GOENV_ROOT/shims
         $HOME/go/bin
         $HOME/.rye/shims
         /opt/homebrew/opt/coreutils/libexec/gnubin(N/)
