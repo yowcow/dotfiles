@@ -174,7 +174,7 @@ make update
             1.  Run `ls ~/.nvm/versions/node/*/lib/node_modules` and reinstall anything you still need with `pnpm add -g`.
             2.  Run `rm -rf ~/.nvm ~/.nvm.zsh`, and in this repository `rm -rf _modules/github.com/nvm-sh`. This also deletes the Node.js versions it installed.
     *   Python. Follow this order, because removing pyenv breaks everything that still runs on its Python:
-        1.  Run `pipx list --include-injected`. If `pipx` is not found, it may be installed in pyenv's Python; use `~/.pyenv/versions/<version>/bin/pipx` here and in the next steps. If you added packages to one of these tools with `pipx inject`, the mise version does not have them; add them to the tool's `with` option in `config.toml`, then run `mise lock --global` and `make install`.
+        1.  Run `pipx list --include-injected`. If `pipx` is not found, it may be installed in pyenv's Python; use `~/.pyenv/versions/<version>/bin/pipx` here and in the next steps. If you added packages to one of these tools with `pipx inject`, the mise version does not have them; add them to the tool's `with` option in `config.toml`, then run `mise lock --global` and `make install`. If you use the developer mode of `qmk`, do the same for the packages in `requirements-dev.txt` of `qmk_firmware`: `qmk` installed them with pip, so this list does not show them, and the mise version has no pip.
         2.  Remove the packages installed by the old recipe. An error that a package is not installed can be ignored:
 
             ```bash
@@ -196,7 +196,7 @@ make update
             ```
 
             *   Files in `~/.local/bin`: of the ones that `grep` listed, delete only those whose first line runs pyenv's Python. The others only mention pyenv.
-            *   Environments under `pipx` or `uv/tools`: run `pipx uninstall <name>` or `uv tool uninstall <name>`.
+            *   Environments under `pipx` or `uv/tools`: run `pipx uninstall <name>` or `uv tool uninstall <name>`. Ignore `pipx/shared`: it is pipx's own environment, and pipx rebuilds it when needed.
             *   Packages under `nvim/mason`: run `:MasonUninstall <name>` and `:MasonInstall <name>` in neovim.
             *   Then reinstall the commands you still need, including those in the `pip` lists, with `uv tool install`. It does not overwrite existing files, so delete the old ones first.
             *   The virtualenvs of your projects are not listed; recreate those made with pyenv's Python.
