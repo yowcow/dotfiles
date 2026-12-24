@@ -10,38 +10,52 @@ These are my personal configuration files for my development environment, meticu
 *   **Language Tool Management:** Installs Go, Node.js, Python, Rust, and CLI tools at locked versions through [mise](https://mise.jdx.dev).
 *   **Custom Scripts:** A dedicated directory for personal scripts and binaries to extend functionality.
 
-## Prerequisites
-
-Before you begin, ensure you have the following installed:
-
-*   `make`: Essential for running the installation and management commands.
-*   `git`: Required for cloning the repository and its external dependencies under `_modules/`.
-*   **SSH access to GitHub**: `_modules/` dependencies (`alacritty-theme`) are cloned via `git@github.com:...`, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena, so your SSH key must already be registered with GitHub.
-*   `curl`: `make install` uses it to download the mise installer when mise is missing.
-*   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
-*   Optional: `jq`, used by an `aws` helper in `zshrc` and by the JSON formatting in neovim. `make` does not install it.
-*   Optional: AWS CLI v2 and Google Cloud CLI, used by the `aws` helpers in `zshrc` and the `gcloud` module in `starship.toml`. `make` does not install them: on Ubuntu, `sudo snap install --classic aws-cli` and `sudo snap install --classic google-cloud-sdk`; on Omarchy, `sudo pacman -S --needed aws-cli-v2 google-cloud-cli`. Afterwards the system's package updates keep them current.
-
 ## Installation
 
-1.  **Backup Existing Dotfiles (Recommended):**
-    If you have existing dotfiles, it's highly recommended to back them up before proceeding to avoid conflicts.
+These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
 
-2.  **Clone the repository:**
+1.  **Install what the next steps need:**
+
+    *   Ubuntu: `sudo apt update && sudo apt install git make curl`
+    *   Omarchy: `sudo pacman -S --needed git make curl openssh`. If pacman cannot download a package, here or in step 5, run `omarchy update` and try again.
+    *   macOS: install [Homebrew](https://brew.sh), and run the commands it prints under "Next steps", which put it on `PATH`. Its installer also installs Apple's Command Line Tools, which include git, make, curl, and a C compiler.
+
+2.  **Set up SSH access to GitHub:**
+    Create a key if the machine has none, and add the public key to [your GitHub account](https://github.com/settings/keys). The last command must greet you by name.
+
+    ```bash
+    ssh-keygen -t ed25519
+    cat ~/.ssh/id_ed25519.pub
+    ssh -T git@github.com
+    ```
+
+    `make` needs this access too: it clones `alacritty-theme` over SSH, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena. If the key has a passphrase, load it first with `eval "$(ssh-agent)" && ssh-add`.
+
+3.  **Clone the repository:**
+    If you have existing dotfiles, back them up first.
 
     ```bash
     git clone git@github.com:yowcow/dotfiles.git ~/dotfiles
     cd ~/dotfiles
     ```
 
-3.  **Check `~/.tool-versions`:**
+4.  **Check `~/.tool-versions`:**
     mise also reads this file, and `make install` fails when it names a tool or version that this repository does not lock. If it exists, remove the old entries (or the whole file) before `make install`:
 
     ```bash
     cat ~/.tool-versions
     ```
 
-4.  **Install the dotfiles:**
+5.  **Install the OS packages:**
+    This installs mise if it is missing, then the packages in `[bootstrap.packages]` of `config/mise/config.toml`. It shows the list and asks before it installs, and it needs sudo. If it stops because `~/.config/mise` is a real directory, run the `mv` command it prints, then try again.
+
+    ```bash
+    make install/packages
+    ```
+
+    On Linux, no package manager has the Session Manager plugin that `aws-session` and `aws-exec` in `zshrc` need. If you use them, install it from [AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
+
+6.  **Install the dotfiles:**
 
     `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools, including Neovim, starship, ripgrep, direnv, and the coding agents Claude Code, Codex, Grok, and Muse Code (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
 
@@ -49,8 +63,29 @@ Before you begin, ensure you have the following installed:
     *   **`~/.zshenv`** is linked like `~/.zshrc`: an existing file older than the tracked `zshenv` is replaced without a backup, and a newer one is left in place. The tracked `zshenv` sets `skip_global_compinit=1` so that Ubuntu's `/etc/zsh/zshrc` skips its own `compinit` and only the one in `zshrc` runs; a `~/.zshenv` left in place keeps both. The tracked `zshenv` also sets the static environment variables and `PATH`, so a `~/.zshenv` left in place lacks those too.
     *   **`install/docker`** is an opt-in entry point: `make install` does not run it; `make update` does, before the `update/docker` cleanup. To pull the images at setup time instead, run `make install/docker`.
 
+    On a new Omarchy machine, first move its own Neovim config away. It is a real directory, so `make install` cannot replace it with the link, and does not report that:
+
+    ```bash
+    mv ~/.config/nvim ~/.config/nvim.bak
+    ```
+
     ```bash
     make install
+    ```
+
+7.  **Make zsh the login shell** (macOS already does):
+
+    ```bash
+    chsh -s "$(command -v zsh)"
+    ```
+
+    Then log out and back in. On macOS, open a new terminal.
+
+8.  **Update to the newest versions,** now or whenever you like. This also prunes Docker; see [Updating](#updating).
+
+    ```bash
+    cd ~/dotfiles
+    make update
     ```
 
 ## Usage
@@ -72,6 +107,18 @@ To run the update:
 ```bash
 make update
 ```
+
+### OS packages
+
+`[bootstrap.packages]` in `config/mise/config.toml` lists the packages for all three systems. `make install` does not install them; `make install/packages` does. To see first what is missing and what would change on a machine that is already set up:
+
+```bash
+mise bootstrap packages status
+mise bootstrap packages apply --dry-run
+```
+
+*   On macOS, mise installs the packages itself, without running `brew`. Those that Homebrew installed count as installed and stay as they are, but installing a missing formula can upgrade an outdated formula that it depends on. `brew outdated` lists the ones this can affect.
+*   The system's package updates keep the packages current. The exceptions are the two casks that mise installed on macOS, which `brew upgrade` does not see: run `mise bootstrap packages upgrade --manager brew-cask` for the Session Manager plugin, and `gcloud components update` for Google Cloud CLI, which that command skips.
 
 ### Tools managed by mise
 
@@ -216,13 +263,14 @@ make update
 
 *   **`make clean`**: This command removes the symlinks created by `make install` from your home directory, effectively deactivating the dotfiles. It leaves in place:
     *   mise and the tools it installed (`~/.local/bin/mise`, `~/.local/share/mise`, and, for Rust, `~/.rustup` and `~/.cargo`; `~/.cargo/bin` also holds the commands you installed with `cargo install`);
+    *   the OS packages;
     *   the agents' settings and logins.
 *   **`make realclean`**: Performs everything `make clean` does, and additionally removes the `_modules` directory, which contains the cloned external dependencies.
 
 ## Structure
 
 *   `config/`: Houses configuration files for a wide array of applications, including a terminal emulator (`alacritty`), text editors (`nvim`), OpenCode (`opencode/opencode.jsonc`), and more.
-*   `config/mise/`: The tools managed by mise (`config.toml`) and their locked versions (`mise.lock`, and `locks/` for the dependencies of the `npm:` and `pypi:` tools).
+*   `config/mise/`: The tools managed by mise and the OS packages (`config.toml`), and the tools' locked versions (`mise.lock`, and `locks/` for the dependencies of the `npm:` and `pypi:` tools).
 *   `ai/`: Shared AI assistant guidelines (`GUIDELINES.md`).
     *   Skills are not here: they come from [`yowcow/dude`](https://github.com/yowcow/dude) through each agent's own plugin mechanism, with the install steps in that repository's README.
     *   On install, the shared guideline is applied to Claude, Gemini, Codex, Grok, OpenCode, and Muse (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.muse/AGENTS.md`).
