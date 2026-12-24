@@ -40,11 +40,10 @@ update/mise: install/mise
 		echo "$$(command -v mise) is not $(HOME)/.local/bin/mise, skipping self-update. Update it the way it was installed."; \
 	fi
 
-# Does not list install/tools as a prerequisite, unlike update/docker:
-# --locked would fail on a config change that the upgrade is
-# about to lock. The install after the upgrade is not redundant: the upgrade
-# leaves installs/<tool>/global, which the Docker plugin links use, on the old
-# version or missing.
+# Does not list install/tools as a prerequisite, unlike update/docker: --locked
+# would fail on a config change that the upgrade is about to lock. The install
+# after the upgrade is not redundant: the upgrade leaves installs/<tool>/global,
+# which the Docker plugin links use, on the old version or missing.
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade && mise install --locked
 	$(link-docker-plugins)

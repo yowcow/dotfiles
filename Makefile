@@ -69,8 +69,7 @@ install: $(TARGETS) install/tools
 # runs once per invocation.
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
-update: $(addprefix update/,$(GIT_MODULES)) update/tools \
-		update/docker
+update: $(addprefix update/,$(GIT_MODULES)) update/tools update/docker
 	$(MAKE) update/codex
 	$(MAKE) update/grok
 	$(MAKE) update/muse
