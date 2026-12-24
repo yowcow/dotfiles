@@ -109,3 +109,39 @@ yamlfmt = "latest"
 # directory is all of ~/.cargo/bin, so an old cargo-installed copy would win over
 # any tool listed after it.
 rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt"] }
+
+# OS packages, installed by `make install/packages`. mise skips the managers that
+# a machine does not have. The brew entries need `os` anyway: mise has its own
+# brew, which would install them on Linux too.
+[bootstrap.packages]
+"apt:build-essential" = "latest"
+"apt:gnupg" = "latest"
+"apt:jq" = "latest"
+"apt:luarocks" = "latest"
+"apt:pass" = "latest"
+"apt:pinentry-tty" = "latest"
+"apt:zsh" = "latest"
+"snap:aws-cli" = { classic = true }
+"snap:google-cloud-cli" = { classic = true }
+"pacman:aws-cli-v2" = "latest"
+"pacman:base-devel" = "latest"
+"pacman:google-cloud-cli" = "latest"
+"pacman:jq" = "latest"
+"pacman:luarocks" = "latest"
+"pacman:pass" = "latest"
+"pacman:pinentry" = "latest"
+"pacman:zsh" = "latest"
+"brew:awscli" = { os = "macos" }
+"brew:coreutils" = { os = "macos" }
+"brew:gnupg" = { os = "macos" }
+"brew:jq" = { os = "macos" }
+"brew:luarocks" = { os = "macos" }
+"brew:pass" = { os = "macos" }
+"brew:pinentry" = { os = "macos" }
+"brew-cask:gcloud-cli" = { os = "macos" }
+"brew-cask:session-manager-plugin" = { os = "macos" }
+
+# Hand the casks that mise installs over to Homebrew. Otherwise `brew upgrade`
+# skips them, and `brew cleanup` can remove the Python that gcloud-cli runs on.
+[bootstrap.brew]
+homebrew_metadata = true

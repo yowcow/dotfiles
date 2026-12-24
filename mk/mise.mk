@@ -2,6 +2,8 @@
 ## mise: https://mise.jdx.dev
 ## install/mise and update/mise handle mise itself; install/tools, update/tools,
 ## and prune/tools handle the tools listed in config/mise/config.toml.
+## install/packages handles the OS packages listed there; it is not part of
+## `make install` because it needs sudo.
 ##
 
 # Appended, not prepended, so that the order already on PATH decides which mise
@@ -56,6 +58,9 @@ install/tools: install/mise $(HOME)/.config/mise
 	$(mise-path); mise install --locked
 	$(post-install)
 
+install/packages: install/mise $(HOME)/.config/mise
+	$(mise-path); mise bootstrap packages apply
+
 update/mise: install/mise
 	@$(mise-path); if [ "$$(command -v mise)" = "$(HOME)/.local/bin/mise" ]; then \
 		echo "Updating mise..."; \
@@ -79,4 +84,4 @@ update/tools: update/mise $(HOME)/.config/mise
 prune/tools: $(HOME)/.config/mise
 	$(mise-path); mise prune -y
 
-.PHONY: install/mise install/tools update/mise update/tools prune/tools
+.PHONY: install/mise install/tools install/packages update/mise update/tools prune/tools
