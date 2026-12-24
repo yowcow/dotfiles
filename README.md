@@ -118,7 +118,7 @@ make update
 *   mise ignores `.nvmrc` and `.node-version`, so `node` runs the version in `config.toml` unless the project has a `mise.toml` or `.tool-versions` that names another. To run a project's own version, name it: `mise exec node@22 -- npm test` for one command, or `mise use node@22` to write it to a `mise.toml` in the project. If a project already names a version that is not installed, prompts there can be slow, with a starship timeout warning; run `node -v` once to install it.
 *   In a directory where a `mise.toml` or `.tool-versions` names a Node.js version, the `npm:` tools also run on that version. They can fail there if the version is older than they support; `dbhub`, for example, requires Node.js 22.5 or later. For such a project, use `mise exec` instead of `mise use`.
 *   Install other global packages with `pnpm add -g`. `npm install -g` puts them in the directory of the current Node.js version, so an upgrade of Node.js loses them, and they take the place of a mise tool with the same command name. `make` does not update packages installed either way, and it does not clean the caches; to free the space, run `npm cache clean --force` and `pnpm store prune`.
-*   `make update` does not update the dependencies of an `npm:` or `pypi:` tool until the tool's own version changes. For `dbhub`, which is pinned, that means not until the pin changes. To update them sooner, e.g. for a security fix, run `mise lock --global --bump "npm:@bytebase/dbhub"`, then `make install`. For a tool set to `latest`, the same command also moves the tool to its newest version. This does not help for Serena, whose dependencies are not in the lock.
+*   `make update` does not update the dependencies of an `npm:` or `pypi:` tool until the tool's own version changes. For `dbhub`, which is pinned, that means not until the pin changes. To update them sooner, e.g. for a security fix, run `mise lock --global --bump "npm:@bytebase/dbhub"`, then `make install`. This does not help for Serena, whose dependencies are not in the lock. For a tool set to `latest`, the same command also moves the tool to its newest version.
 *   By default, Gemini CLI updates itself with `npm install -g`, and `gemini` then runs that copy instead of the locked version. To prevent this, add this setting to `~/.gemini/settings.json`, which this repository does not manage. If it has already happened, also run `npm uninstall -g @google/gemini-cli`.
 
     ```json
@@ -179,7 +179,10 @@ make update
             uv tool uninstall serena-agent
             ```
 
-            If `uv tool list` still shows one of these packages, remove it with `uv tool uninstall`. If `~/.local/bin/uv` still exists, it came from uv's own installer: `rm -f ~/.local/bin/uv ~/.local/bin/uvx`. Do not delete `~/.local/share/uv`, because other tools and your projects' virtualenvs can use the Python versions in it. This repository no longer uses pipx; keep it if `pipx list` still shows packages you need.
+            *   If `uv tool list` still shows one of these packages, remove it with `uv tool uninstall`.
+            *   If `~/.local/bin/uv` still exists, it came from uv's own installer: `rm -f ~/.local/bin/uv ~/.local/bin/uvx`.
+            *   Do not delete `~/.local/share/uv`, because other tools and your projects' virtualenvs can use the Python versions in it.
+            *   This repository no longer uses pipx; keep it if `pipx list` still shows packages you need.
         2.  List what still runs on pyenv's Python. Errors about missing directories can be ignored:
 
             ```bash
