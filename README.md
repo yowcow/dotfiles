@@ -24,7 +24,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     `make` needs this access too: it clones `alacritty-theme` over SSH, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena. If the key has a passphrase, load it first with `eval "$(ssh-agent)" && ssh-add`.
 
 3.  **Clone the repository:**
-    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces files there without a backup, but silently keeps some that are newer than this repository's copy. After `make install`, check with `ls -l ~/.zshenv ~/.zshrc` that both are links; if not, remove the file and run it again. Without the linked `~/.zshenv`, shells lack this setup's `PATH` and environment variables.
+    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces files there without a backup, but silently keeps some that are newer than this repository's copy.
 
     ```bash
     git clone git@github.com:yowcow/dotfiles.git ~/dotfiles
@@ -59,6 +59,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     ```bash
     make install
     ```
+
+    Check with `ls -l ~/.zshenv ~/.zshrc` that both are links; if not, remove the file and run `make install` again. Without the linked `~/.zshenv`, shells lack this setup's `PATH` and environment variables.
 
 7.  **Make zsh the login shell** (macOS already does):
 
@@ -120,7 +122,7 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 ### Versions in a project
 
 *   Go, Python, and Rust follow `.go-version`, `.python-version`, and `rust-toolchain.toml`. mise installs the version on first use; run e.g. `go version` there once, because prompts are slow until then.
-*   Node.js ignores `.nvmrc` and `.node-version`. Run `mise exec node@22 -- npm test`, or `mise use node@22` to write a `mise.toml`. With a `mise.toml`, the `npm:` tools run on that version too, and can fail if it is old.
+*   Node.js ignores `.nvmrc` and `.node-version`. Run `mise exec node@22 -- npm test`, or `mise use node@22` to write a `mise.toml`. With a version in `mise.toml` or `.tool-versions`, the `npm:` tools run on it too, and can fail if it is old.
 *   For Rust, mise overrides `RUSTUP_TOOLCHAIN`, `rustup default`, `rustup override`, a `rust-toolchain` file without `.toml`, and a `rust-toolchain.toml` with a `path`. Use `rust-toolchain.toml` with a `channel`, or `cargo +nightly`.
 *   In a shell opened from a program that mise started, such as `aws-vault exec`, version files may have no effect. If so, run e.g. `mise exec -- node`.
 *   mise ignores the entries in a project's own `mise.lock` that come from version files, and `mise lock` removes them, because `zshenv` sets `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES=false`. Set it to `true` when you run mise there.
@@ -141,10 +143,11 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 ### Security updates
 
-`make update` misses the following. Afterwards, run `make install`.
+`make update` misses the following. Run the command given, then `make install`.
 
-*   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: e.g. `mise lock --global --bump "npm:@bytebase/dbhub"`. For Serena, run `mise install --force "pypi:oraios/serena"` instead.
+*   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: e.g. `mise lock --global --bump "npm:@bytebase/dbhub"`. The lock does not cover Serena's dependencies, so they can differ between machines; to update them, run `mise install --force "pypi:oraios/serena"` instead.
 *   Patch releases of the Python that the `pypi:` tools run on: `mise lock --global --bump python`.
+*   dbhub and Serena themselves, which are pinned: change the version in `config.toml`, then run `mise lock --global`.
 
 Gemini CLI replaces the locked version with its own update. To prevent this, add `{ "general": { "enableAutoUpdate": false } }` to `~/.gemini/settings.json`. If it already happened, run `npm uninstall -g @google/gemini-cli`.
 
