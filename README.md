@@ -147,6 +147,7 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 *   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: e.g. `mise lock --global --bump "npm:@bytebase/dbhub"`. The lock does not cover Serena's dependencies, so they can differ between machines; to update them, run `mise install --force "pypi:oraios/serena"` instead.
 *   Patch releases of the Python that the `pypi:` tools run on: `mise lock --global --bump python`.
+*   Rust toolchains that projects name by channel, such as `stable`: `rustup update`.
 *   dbhub and Serena themselves, which are pinned: change the version in `config.toml`, then run `mise lock --global`.
 
 Gemini CLI replaces the locked version with its own update. To prevent this, add `{ "general": { "enableAutoUpdate": false } }` to `~/.gemini/settings.json`. If it already happened, run `npm uninstall -g @google/gemini-cli`.
