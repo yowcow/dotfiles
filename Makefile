@@ -99,9 +99,14 @@ $(HOME)/.config/mise: config/mise FORCE
 	mkdir -p $(@D)
 	ln -sfn `pwd`/$< $@
 
+# Not the default fallback: gpg warns on every run unless ~/.gnupg is 700.
+$(HOME)/.gnupg/%: gnupg/%
+	mkdir -p -m 700 $(@D)
+	ln -sfn `pwd`/$< $@
+
 ifeq ($(shell uname),Darwin)
 $(HOME)/.gnupg/gpg-agent.conf: gnupg/gpg-agent.darwin.conf
-	mkdir -p $(@D)
+	mkdir -p -m 700 $(@D)
 	ln -sfn `pwd`/$< $@
 endif
 
