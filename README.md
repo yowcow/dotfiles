@@ -119,7 +119,7 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 *   Go, Python, and Rust follow `.go-version`, `.python-version`, and `rust-toolchain.toml`. mise installs the version on first use; run e.g. `go version` there once, because prompts are slow until then.
 *   Node.js ignores `.nvmrc` and `.node-version`. Run `mise exec node@22 -- npm test`, or `mise use node@22` to write a `mise.toml`. With a `mise.toml`, the `npm:` tools run on that version too, and can fail if it is old.
-*   For Rust, mise overrides `RUSTUP_TOOLCHAIN`, `rustup default`, `rustup override`, and a `rust-toolchain` file without `.toml`. Use `rust-toolchain.toml` with a `channel`, or `cargo +nightly`.
+*   For Rust, mise overrides `RUSTUP_TOOLCHAIN`, `rustup default`, `rustup override`, a `rust-toolchain` file without `.toml`, and a `rust-toolchain.toml` with a `path`. Use `rust-toolchain.toml` with a `channel`, or `cargo +nightly`.
 *   In a shell opened from a program that mise started, such as `aws-vault exec`, version files may have no effect. If so, run e.g. `mise exec -- node`.
 *   mise ignores the entries in a project's own `mise.lock` that come from version files, and `mise lock` removes them, because `zshenv` sets `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES=false`. Set it to `true` when you run mise there.
 
@@ -141,7 +141,7 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 `make update` misses the following. Afterwards, run `make install`.
 
-*   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: `mise lock --global --bump "npm:@bytebase/dbhub"`. For Serena, run `mise install --force "pypi:oraios/serena"` instead.
+*   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: e.g. `mise lock --global --bump "npm:@bytebase/dbhub"`. For Serena, run `mise install --force "pypi:oraios/serena"` instead.
 *   Patch releases of the Python that the `pypi:` tools run on: `mise lock --global --bump python`.
 
 Gemini CLI replaces the locked version with its own update. To prevent this, add `{ "general": { "enableAutoUpdate": false } }` to `~/.gemini/settings.json`. If it already happened, run `npm uninstall -g @google/gemini-cli`.
@@ -149,7 +149,7 @@ Gemini CLI replaces the locked version with its own update. To prevent this, add
 ### Troubleshooting
 
 *   **A tool fails in one directory only:** its mise config may not be trusted. Review it, then run `mise trust` there.
-*   **A `go:` tool fails on code for a newer Go:** `mise install --force "go:golang.org/x/tools/gopls"`.
+*   **A `go:` tool fails on code for a newer Go:** rebuild it, e.g. `mise install --force "go:golang.org/x/tools/gopls"`.
 *   **staticcheck reports `package requires newer Go version`:** `go run honnef.co/go/tools/cmd/staticcheck@latest ./...`
 *   **`no precompiled python found`:** `.python-version` names a pyenv virtualenv or a version without a prebuilt binary. Name another version, or run e.g. `MISE_PYTHON_COMPILE=true mise install python@3.6.15`.
 *   **rust-analyzer fails with `infinite recursion detected`:** run `rustup component add rust-analyzer` in the project.
