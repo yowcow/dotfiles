@@ -33,7 +33,6 @@ pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
 python = "latest"
-rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt"] }
 staticcheck = "latest"
 stylua = "latest"
 tmux = "latest"
@@ -80,3 +79,7 @@ yamlfmt = "latest"
 "github:docker/buildx" = { version = "latest", bin = "docker-buildx" }
 # docker/mcp-gateway publishes only prereleases; without this, "latest" finds no version.
 "github:docker/mcp-gateway" = { version = "latest", prerelease = true }
+# Keep this last: mise looks for a command in the order of this list, and Rust's
+# directory is all of ~/.cargo/bin, so an old cargo-installed copy would win over
+# any tool listed after it.
+rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt"] }

@@ -209,7 +209,7 @@ make update
             *   Then reinstall the commands you still need, including those in the `pip` lists, with `uv tool install`. It does not overwrite existing files, so delete the old ones first.
             *   The virtualenvs of your projects are not listed; recreate those made with pyenv's Python.
         4.  Run `rm -rf ~/.pyenv ~/.pyenv.zsh`, and in this repository `rm -rf _modules/github.com/pyenv`. This also deletes the Python versions it installed.
-    *   Rust: `cargo uninstall stylua cargo-update`, then `mise reshim`. An error that a package is not installed can be ignored. Until you remove the old `stylua`, it runs instead of the locked version. Keep `~/.rustup`, `~/.cargo`, and rustup itself, because mise uses them.
+    *   Rust: `cargo uninstall stylua cargo-update`, then `mise reshim`. An error that a package is not installed can be ignored. Until you remove the old `stylua`, it runs instead of the locked version in directories with a `rust-toolchain.toml`. Keep `~/.rustup`, `~/.cargo`, and rustup itself, because mise uses them.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
