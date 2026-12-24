@@ -1,27 +1,3 @@
-install/lang/rust: RUSTUP_COMPONENTS := \
-	rust-analyzer \
-	rust-src \
-	rustfmt
-install/lang/rust: CARGO_PKGS := \
-	cargo-update \
-	stylua
-install/lang/rust:
-	@if command -v rustup >/dev/null; then \
-		echo "Installing Rust toolchain..."; \
-		rustup update; \
-		rustup component add $(RUSTUP_COMPONENTS); \
-	fi
-	@if command -v cargo >/dev/null; then \
-		echo "Installing Cargo packages..."; \
-		cargo install $(CARGO_PKGS); \
-		cargo install-update -a; \
-	fi
-
-update/lang/rust: install/lang/rust
-	@if command -v cargo >/dev/null; then \
-		rm -rf "$${CARGO_HOME:-$$HOME/.cargo}"/registry/cache/*; \
-	fi
-
 install/docker: DOCKER_IMAGES := \
 	mcp/aws-documentation \
 	mcp/fetch \
@@ -113,4 +89,4 @@ update/claude: FORCE
 		echo "Claude CLI not installed, skipping."; \
 	fi
 
-.PHONY: install/lang/rust install/docker install/codex install/grok install/muse install/claude update/lang/rust update/docker update/codex update/grok update/muse update/claude
+.PHONY: install/docker install/codex install/grok install/muse install/claude update/docker update/codex update/grok update/muse update/claude

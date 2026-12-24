@@ -5,7 +5,7 @@ min_version = "2026.12.0"
 # project's mise.lock. mise keeps the platforms already recorded in the
 # mise.lock next to this file.
 [settings]
-idiomatic_version_file_enable_tools = ["go", "python"]
+idiomatic_version_file_enable_tools = ["go", "python", "rust"]
 # mise reads the toolchain line of these files, or without one a go line with a
 # patch version, as an exact version, and prefers it to .go-version. To Go, both
 # lines are only minimum versions.
@@ -33,7 +33,9 @@ pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
 python = "latest"
+rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt"] }
 staticcheck = "latest"
+stylua = "latest"
 tmux = "latest"
 uv = "latest"
 yamlfmt = "latest"

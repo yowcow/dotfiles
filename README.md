@@ -7,7 +7,7 @@ These are my personal configuration files for my development environment, meticu
 *   **Automated Setup:** Quickly set up a consistent development environment on new machines with a single command.
 *   **Modular Organization:** Configuration files are logically grouped, making it easy to find and manage settings for various applications.
 *   **Version Controlled:** All configurations are tracked with Git, allowing for easy rollback, history tracking, and synchronization.
-*   **Language Tool Management:** Installs Go, Node.js, Python, and CLI tools at locked versions through [mise](https://mise.jdx.dev), and includes commands to update and manage the Rust tools.
+*   **Language Tool Management:** Installs Go, Node.js, Python, Rust, and CLI tools at locked versions through [mise](https://mise.jdx.dev).
 *   **Custom Scripts:** A dedicated directory for personal scripts and binaries to extend functionality.
 
 ## Prerequisites
@@ -47,8 +47,8 @@ Before you begin, ensure you have the following installed:
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`~/.zshenv`** is linked like `~/.zshrc`: an existing file older than the tracked `zshenv` is replaced without a backup, and a newer one is left in place. The tracked `zshenv` sets `skip_global_compinit=1` so that Ubuntu's `/etc/zsh/zshrc` skips its own `compinit` and only the one in `zshrc` runs; a `~/.zshenv` left in place keeps both. The tracked `zshenv` also sets the static environment variables and `PATH`, so a `~/.zshenv` left in place lacks those too.
-    *   **`install/lang/*` and `install/docker`** are opt-in entry points: `make install` does not run them; `make update` does, before each corresponding `update/X` cleanup. To install them at setup time instead, name them explicitly, e.g. `make install/lang/rust install/docker`.
-    *   **`install/codex`, `install/grok`, `install/muse`, and `install/claude`** are also opt-in, and unlike `install/lang/*` and `install/docker`, `make update` does not run them either, so they must be run explicitly, e.g. `make install/codex`. Each one downloads that agent's official install script and runs it.
+    *   **`install/docker`** is an opt-in entry point: `make install` does not run it; `make update` does, before the `update/docker` cleanup. To pull the images at setup time instead, run `make install/docker`.
+    *   **`install/codex`, `install/grok`, `install/muse`, and `install/claude`** are also opt-in, and unlike `install/docker`, `make update` does not run them either, so they must be run explicitly, e.g. `make install/codex`. Each one downloads that agent's official install script and runs it.
 
     ```bash
     make install
@@ -82,7 +82,6 @@ The `Makefile` includes a powerful `update` command designed to keep your enviro
 
 *   Pulls the latest changes for all external dependencies under `_modules/` (`alacritty-theme`).
 *   Updates mise itself (`update/mise`, only when it is the copy in `~/.local/bin`), then upgrades the mise tools and rewrites the lock (`update/tools`).
-*   Installs/updates the Rust toolchain and tools (`install/lang/rust`), then cleans the cargo registry cache (`update/lang/rust`).
 *   Pulls Docker images (`install/docker`), then prunes (`update/docker`: `docker system prune -f`, `docker volume prune -f`).
 *   Updates the Codex CLI via `codex update` when `codex` is on PATH, otherwise skip.
 *   Updates the Grok CLI via `grok update` when `grok` is on PATH, otherwise skip.
@@ -91,9 +90,9 @@ The `Makefile` includes a powerful `update` command designed to keep your enviro
 
 Reinstall-type tools keep their install recipe in `install/X`.
 
-*   **`make update` runs the install recipes first.** `update/lang/*` lists `install/lang/*` as a prerequisite then cleans caches, and `update/docker` lists `install/docker` then prunes. `update/tools` does not run `install/tools`; `mise upgrade` also installs the tools that are missing. `make install update` still runs each `install/X` exactly once.
+*   **`make update` runs the Docker install recipe first.** `update/docker` lists `install/docker` as a prerequisite, then prunes. `update/tools` does not run `install/tools`; `mise upgrade` also installs the tools that are missing. `make install update` still runs each `install/X` exactly once.
 *   **`make update` alone links more than it updates.** It links `~/.config/mise` and the two Docker plugins. It also links `~/.gitconfig`, as a prerequisite of each `_modules` pull.
-*   **Failures abort before the later updates.** A failure in `update/tools` or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the language, Docker, and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
+*   **Failures abort before the later updates.** A failure in `update/tools` or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the Docker and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
 *   **The four agents keep both recipes.** `install/X` runs the official installer (`sh` for Codex, `bash` for Grok, Muse, and Claude) and `update/X` runs the tool's own update command; `make update` calls only `update/X`, so an agent that is not installed is skipped rather than installed. Each agent installer is downloaded to a temporary directory first, so a failed or empty download aborts instead of running an empty script.
 *   **When `update/X` reports no new release, re-run `make install/X`.**
 
@@ -105,7 +104,7 @@ make update
 
 ### Tools managed by mise
 
-`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. For the `go:` tools, which are built from source, it records only the version. For the `npm:` and `pypi:` tools, `config/mise/locks/` records the version and checksum of the package and all of its dependencies. The exception is Serena, which is installed from a commit of its GitHub repository: the lock records only that commit, so a new installation can get newer dependencies. The directory is linked to `~/.config/mise`.
+`config/mise/config.toml` lists the tools and `config/mise/mise.lock` records the version, URL, and checksum of each for linux-x64, linux-arm64, and macos-arm64. For Rust and for the `go:` tools, which are built from source, it records only the version. For the `npm:` and `pypi:` tools, `config/mise/locks/` records the version and checksum of the package and all of its dependencies. The exception is Serena, which is installed from a commit of its GitHub repository: the lock records only that commit, so a new installation can get newer dependencies. The directory is linked to `~/.config/mise`.
 
 *   `make install` uses the `mise` already on `PATH`, or installs it to `~/.local/bin/mise`, then runs `mise install --locked`. It fails when the lock does not match.
 *   `make update` runs `mise upgrade`, which rewrites the lock, then `mise install --locked`. `omarchy update` also upgrades mise tools, so it leaves the same kind of change.
@@ -133,6 +132,11 @@ make update
 *   Install other Python commands with `uv tool install`, and update them with `uv tool upgrade --all`; `make` does not update them. Packages installed with `pip install` outside a virtualenv go into the directory of the current Python version, so an upgrade of Python loses them, and their commands are not on `PATH` until you run `mise reshim`.
 *   A virtualenv created from the default `python` points to that exact version, e.g. 3.15.3, and stops working when that version is removed after an upgrade. Recreate it then. This also applies to `uv tool install` and to the Python tools that Mason installs for neovim.
 *   `make` does not clean the caches of uv and pip; to free the space, run `uv cache clean` and `pip cache purge`.
+*   mise installs Rust through rustup, and both use `~/.rustup` and `~/.cargo`. In a directory with a `rust-toolchain.toml`, `cargo` and `rustc` use the toolchain in its `channel`, and mise installs it on first use. Run `rustc -V` there once to install it; until then, prompts can be slow. What the `.go-version` item says about `mise.lock` and `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES` applies here too.
+    *   Everywhere else, the version in `mise.lock` is used, because mise sets `RUSTUP_TOOLCHAIN`. This overrides `rustup default`, `rustup override`, a `rust-toolchain` file without the `.toml` extension, and a `rust-toolchain.toml` that has `path` instead of `channel`. Rename such a file to `rust-toolchain.toml` in the TOML format, or name the toolchain on the command line, e.g. `cargo +nightly build`.
+    *   The components in `config.toml` are installed only for the version in `mise.lock`. If `rust-analyzer` fails with `infinite recursion detected`, the project's toolchain does not have it: add it to `components` in `rust-toolchain.toml` and run `mise install` there, or run only `rustup component add rust-analyzer` there.
+    *   `make update` does not update other toolchains, such as `stable`; run `rustup update` for those. It also keeps the previous toolchain, which takes more than 1 GB, after an upgrade; `mise prune rust` removes it, along with other versions that no config known to mise uses.
+    *   `cargo install` puts commands in `~/.cargo/bin`. `make` does not update them; run `cargo install <crate>` again to update one. It does not clean cargo's cache either; to free the space, run `rm -rf ~/.cargo/registry/cache`. mise also makes shims for these commands, so remove a leftover shim with `mise reshim` after `cargo uninstall`.
 *   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml`. Review the config, then run `mise trust` there.
 *   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. In such a shell, `go`, `node`, and `python` also stay at the versions selected when the program started, whatever the files in the current directory say; run e.g. `mise exec -- node` there instead. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. The shells that a tmux server starts are not affected on either system: `zshenv` removes those directories there. A shell opened from a program that tmux starts without a shell, e.g. `tmux new-window nvim <file>`, can still have them. `mise activate` is not used.
 *   Docker reads its plugins from `~/.docker/cli-plugins`, so `make install` and `make update` link `docker-buildx` and `docker-mcp` there to the locked versions that mise installed, replacing any file already at those two paths. After an upgrade outside make, such as `omarchy update`, docker can keep using the old versions until you run either command.
@@ -201,6 +205,7 @@ make update
             *   Then reinstall the commands you still need, including those in the `pip` lists, with `uv tool install`. It does not overwrite existing files, so delete the old ones first.
             *   The virtualenvs of your projects are not listed; recreate those made with pyenv's Python.
         4.  Run `rm -rf ~/.pyenv ~/.pyenv.zsh`, and in this repository `rm -rf _modules/github.com/pyenv`. This also deletes the Python versions it installed.
+    *   Rust: `cargo uninstall stylua cargo-update`, then `mise reshim`. An error that a package is not installed can be ignored. Until you remove the old `stylua`, it runs instead of the locked version. Keep `~/.rustup`, `~/.cargo`, and rustup itself, because mise uses them.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
@@ -209,7 +214,7 @@ make update
             4.  Delete each one with `kerl delete installation <directory>`.
         *   kerl, only after the item above: `rm -rf ~/.local/bin/kerl ~/.kerl`
         *   rebar3: `rm -rf ~/.local/bin/rebar3 ~/.cache/rebar3`
-        *   efmt: `cargo uninstall efmt`. Until then, `make update` keeps updating it.
+        *   efmt: `cargo uninstall efmt`
         *   Erlang language servers installed by neovim: in neovim, open `:Mason`, then run `:MasonUninstall <name>` for each of `erlang-ls` and `elp` that is under Installed. Until then, neovim still starts `elp` for Erlang files.
     *   buf.pl: `rm -f ~/.local/bin/buf.pl`
 

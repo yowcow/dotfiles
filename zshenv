@@ -19,8 +19,8 @@ export AWS_ASSUME_ROLE_TTL="${AWS_ASSUME_ROLE_TTL:-12h}"
 export AWS_FEDERATION_TOKEN_TTL="${AWS_FEDERATION_TOKEN_TTL:-12h}"
 export GOPATH="${GOPATH:-$HOME/go}"
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-# Keep the versions that projects name in .go-version and .python-version out of
-# config/mise/mise.lock.
+# Keep the versions that projects name in .go-version, .python-version, and
+# rust-toolchain.toml out of config/mise/mise.lock.
 # Not in config/mise/config.toml: mise before 2026.12.8 does not know the setting
 # and would print a warning every time a shim runs.
 export MISE_LOCKFILE_IDIOMATIC_VERSION_FILES="${MISE_LOCKFILE_IDIOMATIC_VERSION_FILES:-false}"
@@ -68,6 +68,3 @@ if [[ ${${TMUX%,*}##*,} == $PPID ]]; then
     path=(${path:#$HOME/.local/share/mise/installs/*})
 fi
 _dotfiles_path_prepend
-if [[ -r "$HOME/.cargo/env" ]]; then
-    . "$HOME/.cargo/env"
-fi
