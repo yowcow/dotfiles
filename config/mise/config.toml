@@ -16,6 +16,10 @@ go.set_gobin = false
 # go finds its own GOROOT. If mise set it, programs started through a shim would
 # pass it on, and a Go from outside mise would then use the wrong one.
 go.set_goroot = false
+# Use only prebuilt versions. By default, choosing a version for .python-version
+# clones pyenv, over SSH with this repository's gitconfig, so python fails there
+# when no SSH key is available.
+python.compile = false
 
 [tools]
 aws-vault = "latest"
