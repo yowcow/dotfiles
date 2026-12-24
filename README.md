@@ -49,6 +49,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
 5.  **Install the OS packages:**
     This installs mise if it is missing, then the packages in `[bootstrap.packages]` of `config/mise/config.toml`. It shows the list and asks before it installs, and it needs sudo. If it stops because `~/.config/mise` is a real directory, run the `mv` command it prints, then try again.
 
+    On Ubuntu, if the old `google-cloud-sdk` snap is installed, first run `sudo snap remove google-cloud-sdk`. `google-cloud-cli` replaces it, and the two cannot be installed together.
+
     ```bash
     make install/packages
     ```
