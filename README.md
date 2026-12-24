@@ -95,6 +95,12 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
 9.  **Restore your GPG key and password store:**
     Import your GPG secret key, and copy your password store to `~/.password-store`. Until then, `git commit` fails, because `gitconfig` signs every commit, and so does `claude` in zsh, which reads a token from `pass`.
 
+    Then mark the key as your own: run the command below and choose `5` (ultimate). An imported key is not trusted, so without this, `pass` fails or asks for confirmation each time it saves an entry, and so does `aws-vault`, which saves its sessions there.
+
+    ```bash
+    gpg --edit-key <key ID> trust quit
+    ```
+
 ## Usage
 
 ### Updating
