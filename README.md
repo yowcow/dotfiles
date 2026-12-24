@@ -24,7 +24,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     `make` needs this access too: it clones `alacritty-theme` over SSH, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena. If the key has a passphrase, load it first with `eval "$(ssh-agent)" && ssh-add`.
 
 3.  **Clone the repository:**
-    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces an older file there without a backup, and silently keeps a newer one, so remove that one yourself.
+    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces files there without a backup, but silently keeps some newer ones, so remove those yourself.
 
     ```bash
     git clone git@github.com:yowcow/dotfiles.git ~/dotfiles
@@ -81,7 +81,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
 make update
 ```
 
-This pulls `_modules/`, upgrades mise and its tools, and pulls the Docker images. **It also runs `docker system prune -f` and `docker volume prune -f`.** `update-env` updates the operating system first, then runs `make install update`.
+This pulls `_modules/`, upgrades the mise tools (and mise itself, if it is in `~/.local/bin`), and pulls the Docker images. **It also runs `docker system prune -f` and `docker volume prune -f`.** `update-env` updates the operating system first, then runs `make install update`.
 
 An upgrade changes the lock, `config/mise/mise.lock` and `config/mise/locks/`. So does `omarchy update`.
 
@@ -119,8 +119,8 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 *   Go, Python, and Rust follow `.go-version`, `.python-version`, and `rust-toolchain.toml`. mise installs the version on first use; run e.g. `go version` there once, because prompts are slow until then.
 *   Node.js ignores `.nvmrc` and `.node-version`. Run `mise exec node@22 -- npm test`, or `mise use node@22` to write a `mise.toml`. With a `mise.toml`, the `npm:` tools run on that version too, and can fail if it is old.
-*   For Rust, mise overrides `rustup default`, `rustup override`, and a `rust-toolchain` file without `.toml`. Use `rust-toolchain.toml` with a `channel`, or `cargo +nightly`.
-*   In a shell opened from a program that mise started, such as `aws-vault exec`, version files are ignored. Run `mise exec -- node` there.
+*   For Rust, mise overrides `RUSTUP_TOOLCHAIN`, `rustup default`, `rustup override`, and a `rust-toolchain` file without `.toml`. Use `rust-toolchain.toml` with a `channel`, or `cargo +nightly`.
+*   In a shell opened from a program that mise started, such as `aws-vault exec`, version files may have no effect. If so, run e.g. `mise exec -- node`.
 *   mise ignores the entries in a project's own `mise.lock` that come from version files, and `mise lock` removes them, because `zshenv` sets `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES=false`. Set it to `true` when you run mise there.
 
 ### Things you install yourself
@@ -131,9 +131,9 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 | --- | --- | --- |
 | Node.js | `pnpm add -g` | `npm install -g`: lost on an upgrade, and hides a mise tool of the same name |
 | Python | `uv tool install` | `pip install` outside a virtualenv: lost on an upgrade |
-| Rust targets and components | `rust-toolchain.toml`, or the `rust` entry in `config.toml` | `rustup target add`, `rustup component add`: lost on an upgrade |
+| Rust targets and components | `rust-toolchain.toml` with a `channel`, then `mise install` there; or the `rust` entry in `config.toml`, then `mise lock --global` and `make install` | `rustup target add`, `rustup component add`: lost on an upgrade |
 
-*   A virtualenv, a `uv tool`, or a Python tool from Mason stops working when an upgrade removes its Python. Recreate it.
+*   A virtualenv, a `uv tool`, or a Python tool from Mason stops working when an upgrade or `make prune/tools` removes its Python. Recreate it. To keep a non-default version, name it in the project's `.python-version`.
 *   `make update` and `make prune/tools` can delete a Rust toolchain that no project uses any more, even one you installed with rustup.
 *   `make prune/tools` frees disk space: it removes every tool version that no config known to mise uses.
 
@@ -148,7 +148,7 @@ Gemini CLI replaces the locked version with its own update. To prevent this, add
 
 ### Troubleshooting
 
-*   **A tool fails in one directory only:** its mise config is not trusted. Review it, then run `mise trust` there.
+*   **A tool fails in one directory only:** its mise config may not be trusted. Review it, then run `mise trust` there.
 *   **A `go:` tool fails on code for a newer Go:** `mise install --force "go:golang.org/x/tools/gopls"`.
 *   **staticcheck reports `package requires newer Go version`:** `go run honnef.co/go/tools/cmd/staticcheck@latest ./...`
 *   **`no precompiled python found`:** `.python-version` names a pyenv virtualenv or a version without a prebuilt binary. Name another version, or run e.g. `MISE_PYTHON_COMPILE=true mise install python@3.6.15`.
