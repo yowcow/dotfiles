@@ -17,7 +17,7 @@ Before you begin, ensure you have the following installed:
 *   `make`: Essential for running the installation and management commands.
 *   `git`: Required for cloning the repository and its external dependencies under `_modules/`.
 *   **SSH access to GitHub**: `_modules/` dependencies (`alacritty-theme`) are cloned via `git@github.com:...`, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena, so your SSH key must already be registered with GitHub.
-*   `curl`: `make install` uses it to download the mise installer when mise is missing, and the agent installers are downloaded with it.
+*   `curl`: `make install` uses it to download the mise installer when mise is missing.
 *   A C compiler and standard build tools (e.g., `build-essential` on Debian/Ubuntu): Necessary for compiling various tools and dependencies.
 *   Optional: `jq`, used by an `aws` helper in `zshrc` and by the JSON formatting in neovim. `make` does not install it.
 *   Optional: AWS CLI v2 and Google Cloud CLI, used by the `aws` helpers in `zshrc` and the `gcloud` module in `starship.toml`. `make` does not install them: on Ubuntu, `sudo snap install --classic aws-cli` and `sudo snap install --classic google-cloud-sdk`; on Omarchy, `sudo pacman -S --needed aws-cli-v2 google-cloud-cli`. Afterwards the system's package updates keep them current.
@@ -43,36 +43,15 @@ Before you begin, ensure you have the following installed:
 
 4.  **Install the dotfiles:**
 
-    `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
+    `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools, including the coding agents Claude Code, Codex, Grok, and Muse Code (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
 
     *   tmux is linked at `~/.config/tmux/tmux.conf`, the path Omarchy also uses for reloading. If an earlier install left `~/.tmux.conf` pointing to this repo's old `tmux.conf`, remove that stale symlink.
     *   **`~/.zshenv`** is linked like `~/.zshrc`: an existing file older than the tracked `zshenv` is replaced without a backup, and a newer one is left in place. The tracked `zshenv` sets `skip_global_compinit=1` so that Ubuntu's `/etc/zsh/zshrc` skips its own `compinit` and only the one in `zshrc` runs; a `~/.zshenv` left in place keeps both. The tracked `zshenv` also sets the static environment variables and `PATH`, so a `~/.zshenv` left in place lacks those too.
     *   **`install/docker`** is an opt-in entry point: `make install` does not run it; `make update` does, before the `update/docker` cleanup. To pull the images at setup time instead, run `make install/docker`.
-    *   **`install/codex`, `install/grok`, `install/muse`, and `install/claude`** are also opt-in, and unlike `install/docker`, `make update` does not run them either, so they must be run explicitly, e.g. `make install/codex`. Each one downloads that agent's official install script and runs it.
 
     ```bash
     make install
     ```
-
-    The agents are opt-in, so install them separately:
-
-    ```bash
-    make install/codex install/grok install/muse install/claude
-    ```
-
-    The agent installers also touch files outside their own directory. The rc paths below assume `$SHELL` is zsh; upstream picks `~/.bashrc` / `~/.bash_profile` for bash and `~/.profile` for anything else, and with `$SHELL` unset Grok writes no rc at all.
-
-    *   **Grok** edits the shell rc and links its binaries onto `PATH`.
-        *   It rewrites the `# >>> grok installer >>>` block in the shell rc, resolving symlinks so it edits the tracked `zshrc`, and leaves a `zshrc.bak.<timestamp>` beside it the first time (a re-run that finds the block already present rewrites it without a backup).
-        *   It symlinks `grok` and `agent` into a writable directory already on `PATH` (here `~/.local/bin`) — only when `~/.grok/bin` is not already on `PATH`, e.g. on the first install; a re-run from any zsh skips it, since `zshenv` puts `~/.grok/bin` on `PATH` once it exists.
-        *   That block duplicates what the dotfiles already do (`zshenv` adds `~/.grok/bin` to `PATH`, `ai-agents.zsh` adds `~/.grok/completions/zsh` to `fpath`), and `zshrc` already runs `compinit`, so it can be deleted from the tracked `zshrc` after the install — a re-run of `install/grok` appends it again.
-    *   **Codex** appends a PATH block with a conflict exception.
-        *   It appends a PATH block only when `~/.local/bin` is not already on `PATH`.
-        *   When it detects a brew/npm/bun `codex` already on `PATH` it writes its `# >>> Codex installer >>>` block regardless, into `~/.zshrc` on Linux (the tracked `zshrc`, via the symlink, with no backup) and into `~/.zprofile` on macOS (which `make clean` does not remove).
-        *   It may also prompt interactively (e.g. "Start Codex now?") or offer to uninstall a conflicting npm install.
-    *   **Muse** appends a PATH block only when `~/.local/bin` is not already on `PATH`; the append follows the `~/.zshrc` symlink into the tracked `zshrc`, with no backup and no block markers, so only its `# added by muse installer` comment identifies it.
-
-    Prefer a serial `make install`: `make all` runs `install` with `-j4`, where it runs alongside the other installers and the prompts can interleave. Under `make -j4` the Grok installer also rewrites the same shell rc (read, rewrite, `mv`) that Codex and Muse append to, so one of the two writes can be lost.
 
 ## Usage
 
@@ -83,18 +62,10 @@ The `Makefile` includes a powerful `update` command designed to keep your enviro
 *   Pulls the latest changes for all external dependencies under `_modules/` (`alacritty-theme`).
 *   Updates mise itself (`update/mise`, only when it is the copy in `~/.local/bin`), then upgrades the mise tools, rewrites the lock, and removes unused Rust versions (`update/tools`).
 *   Pulls Docker images (`install/docker`), then prunes (`update/docker`: `docker system prune -f`, `docker volume prune -f`).
-*   Updates the Codex CLI via `codex update` when `codex` is on PATH, otherwise skip.
-*   Updates the Grok CLI via `grok update` when `grok` is on PATH, otherwise skip.
-*   Updates Muse Code via official launcher sync (`MUSE_SYNC_UPDATE=1 muse --version`) when `muse` is on PATH, otherwise skip.
-*   Updates the Claude CLI via `claude update` when `claude` is on PATH, otherwise skip.
-
-Reinstall-type tools keep their install recipe in `install/X`.
 
 *   **`make update` runs the Docker install recipe first.** `update/docker` lists `install/docker` as a prerequisite, then prunes. `update/tools` does not run `install/tools`; `mise upgrade` also installs the tools that are missing. `make install update` still runs each `install/X` exactly once.
-*   **`make update` alone links more than it updates.** It links `~/.config/mise` and the two Docker plugins. It also links `~/.gitconfig`, as a prerequisite of each `_modules` pull.
-*   **Failures abort before the later updates.** A failure in `update/tools` or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the Docker and agent updates (under `make -j` those installers may already be running, so the abort is not a rollback).
-*   **The four agents keep both recipes.** `install/X` runs the official installer (`sh` for Codex, `bash` for Grok, Muse, and Claude) and `update/X` runs the tool's own update command; `make update` calls only `update/X`, so an agent that is not installed is skipped rather than installed. Each agent installer is downloaded to a temporary directory first, so a failed or empty download aborts instead of running an empty script.
-*   **When `update/X` reports no new release, re-run `make install/X`.**
+*   **`make update` alone links more than it updates.** It links `~/.config/mise`, the two Docker plugins, and the four agents, and does the agent setup described below. It also links `~/.gitconfig`, as a prerequisite of each `_modules` pull.
+*   **Failures abort before the later updates.** A failure in `update/tools` or in a `_modules` clone/pull (offline, a failed clone) aborts a serial run before the Docker update (under `make -j` it may already be running, so the abort is not a rollback).
 
 To run the update:
 
@@ -145,6 +116,9 @@ make update
 *   In a directory whose mise config needs trust and has none (e.g. one with `[env]`), the shims ask whether to trust it, and fail when they cannot ask, such as when an editor or a script starts the tool. This also applies to the tools in `config.toml` and to commands installed with `cargo install`. Review the config, then run `mise trust` there.
 *   `zshenv` puts the mise shims ahead of the other `PATH` entries it adds, so interactive and non-interactive shells resolve the tools in `config.toml` to the same shims. The exception is a shell opened from a program that was itself started through a shim, e.g. `aws-vault exec <profile>`: mise puts the install directories of the selected versions ahead of the shims for that program, and `zshenv` keeps them there. In such a shell, `go`, `node`, and `python` stay at the versions selected when the program started, whatever the files in the current directory say; run e.g. `mise exec -- node` there instead. On macOS this affects only non-interactive shells, because `zshrc` moves the shims back to the front in interactive ones. The shells that a tmux server starts are not affected on either system: `zshenv` removes those directories there. A shell opened from a program that tmux starts without a shell, e.g. `tmux new-window nvim <file>`, can still have them. `mise activate` is not used.
 *   Docker reads its plugins from `~/.docker/cli-plugins`, so `make install` and `make update` link `docker-buildx` and `docker-mcp` there to the locked versions that mise installed, replacing any file already at those two paths. After an upgrade outside make, such as `omarchy update`, docker can keep using the old versions until you run either command.
+*   The coding agents have no shims. `make install` and `make update` link `claude`, `codex`, `grok`, and `muse` in `~/.local/bin` to the locked versions, replacing any file already there, so that the commands an agent runs use the versions of the project they run in. After an upgrade outside make, such as `omarchy update`, the links can point to the old version, or to nothing once mise removes it, until you run either command. Both commands also:
+    *   run `codex features disable daemon_auto_start`, which writes to `~/.codex/config.toml`. Otherwise Codex starts a daemon that keeps its own copy in `~/.codex/packages` and updates it.
+    *   write Grok's zsh completion to `~/.grok/completions/zsh/_grok`.
 *   If mise reports that a newer mise is required, run `make update/mise`. It updates only the copy in `~/.local/bin`; update any other one the way it was installed: on Omarchy, update the system; with Homebrew, run `brew upgrade mise`.
 
 ### Migrating an existing machine to mise
@@ -156,9 +130,9 @@ make update
     mv ~/.config/mise ~/.config/mise.bak
     ```
 
-3.  Run `make install`, then log out and back in. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH`, `GOPATH`, and `GOROOT`, and its nvm and pyenv `PATH`, so they can keep using the old Go, Node.js, and Python, and `go` can fail there once goenv is removed.
-4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v tmux`.
-5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back. The Docker plugins are the exception: after a revert, run `rm -f ~/.docker/cli-plugins/docker-buildx ~/.docker/cli-plugins/docker-mcp`, then `make install`.
+3.  Quit all running agents, run `make install`, then log out and back in. An agent session started from an old copy keeps updating itself, and can point `~/.local/bin` back to that copy; if that happens, run `make install` again. If a tmux server is still running, save your work and end it with `tmux kill-server`. Shells started from the old session inherit its goenv `PATH`, `GOPATH`, and `GOROOT`, and its nvm and pyenv `PATH`, so they can keep using the old Go, Node.js, and Python, and `go` can fail there once goenv is removed.
+4.  Check that each tool resolves to `~/.local/share/mise/shims`, e.g. `command -v tmux`. The agents resolve to `~/.local/bin` instead.
+5.  Then remove the files the old recipes left behind. They are never removed automatically. Until you remove them, reverting the change in this repository brings the old setup back. The Docker plugins and the agents are the exceptions, because `make install` replaces the old files: after a revert, run `rm -f ~/.docker/cli-plugins/docker-buildx ~/.docker/cli-plugins/docker-mcp ~/.local/bin/{claude,codex,grok,muse}`, then `make install install/codex install/grok install/muse install/claude`.
 
     *   aws-vault: `rm -f ~/.local/bin/aws-vault`
     *   tmux: `rm -f ~/.local/bin/tmux ~/.local/share/man/man1/tmux.1`. The mise tmux has no man page, so `man tmux` then works only if an OS package provides one. A tmux server that is already running stays on the old version until it exits. `tmux kill-server` ends it together with all of its sessions, so save your work first.
@@ -211,6 +185,12 @@ make update
             *   The virtualenvs of your projects are not listed; recreate those made with pyenv's Python.
         4.  Run `rm -rf ~/.pyenv ~/.pyenv.zsh`, and in this repository `rm -rf _modules/github.com/pyenv`. This also deletes the Python versions it installed.
     *   Rust: `cargo uninstall stylua cargo-update`, then `mise reshim`. An error that a package is not installed can be ignored. Until you remove the old `stylua`, it runs instead of the locked version in directories with a `rust-toolchain.toml`. Keep `~/.rustup` and `~/.cargo`, including the rustup in `~/.cargo/bin`, because mise uses them.
+    *   Agents. Run these after `make install`, in a new login session. They keep your settings and logins; do not delete `~/.claude`, `~/.codex`, `~/.grok`, or `~/.muse` themselves. Do not remove `claude`, `codex`, `grok`, or `muse` from `~/.local/bin`: they are the new links.
+        *   Claude Code: `rm -rf ~/.local/share/claude/versions ~/.cache/claude/staging ~/.local/state/claude/locks`
+        *   Codex: run `codex app-server daemon stop`, then `pgrep -fl 'codex app-server daemon'`, and `kill` any process it still lists. Then run `rm -rf ~/.codex/packages/standalone ~/.codex/packages/app-server-daemon`.
+        *   Grok: `rm -rf ~/.grok/bin ~/.grok/downloads ~/.grok/completions/bash`, then `rm -f ~/.grok/completions/zsh/_gork ~/.config/fish/completions/grok.fish`. If `ls -l ~/.local/bin/agent` shows a link into `~/.grok`, remove it too. The mise Grok does not include the `agent` and `gork` commands; use `grok`.
+        *   Muse Code: `find ~/.local/bin -maxdepth 1 \( -name 'muse-bin-*' -o -name '.muse-*' \) -delete`
+        *   The installers may have added lines to `zshrc` in this repository (check `git diff zshrc`) or, for Codex on macOS, to `~/.zprofile`. Delete those lines, and any `zshrc.bak.*` file that Grok left in this repository.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
@@ -226,8 +206,7 @@ make update
 ### Cleaning
 
 *   **`make clean`**: This command removes the symlinks created by `make install` from your home directory, effectively deactivating the dotfiles. It leaves in place:
-    *   mise and the tools it installed (`~/.local/bin/mise`, `~/.local/share/mise`, and, for Rust, `~/.rustup` and `~/.cargo`; `~/.cargo/bin` also holds the commands you installed with `cargo install`);
-    *   the CLIs installed by `install/codex`, `install/grok`, `install/muse`, and `install/claude`, together with the state they keep under `$HOME`.
+    *   mise and the tools it installed (`~/.local/bin/mise`, `~/.local/share/mise`, and, for Rust, `~/.rustup` and `~/.cargo`; `~/.cargo/bin` also holds the commands you installed with `cargo install`), and the agents' settings and logins.
 *   **`make realclean`**: Performs everything `make clean` does, and additionally removes the `_modules` directory, which contains the cloned external dependencies.
 
 ## Structure
