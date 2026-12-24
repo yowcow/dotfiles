@@ -186,6 +186,7 @@ make update
             *   If `~/.local/bin/uv` still exists, it came from uv's own installer: `rm -f ~/.local/bin/uv ~/.local/bin/uvx`.
             *   Do not delete `~/.local/share/uv`, because other tools and your projects' virtualenvs can use the Python versions in it.
             *   This repository no longer uses pipx; keep it if `pipx list` still shows packages you need.
+            *   The old recipe also installed the commands of the tools' dependencies, such as `virtualenv` and `nodeenv` (from `pre-commit`) and `pygmentize` (from `qmk`). The mise versions do not include them; reinstall those you need with `uv tool install <package>`, e.g. `uv tool install pygments` for `pygmentize`.
         3.  List what still runs on pyenv's Python. Errors about missing directories can be ignored:
 
             ```bash
