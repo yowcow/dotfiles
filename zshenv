@@ -62,9 +62,10 @@ function _dotfiles_path_prepend() {
 }
 
 # A tmux server started through a mise shim passes mise's install directories to
-# its panes, ahead of the shims. Not on $TMUX alone: `mise exec go@<version> -- zsh`
+# its panes, ahead of the shims, and also its rust-proxies directory when rustup
+# is not in ~/.cargo/bin. Not on $TMUX alone: `mise exec go@<version> -- zsh`
 # typed in a pane puts them there on purpose, and its parent is not the server.
 if [[ ${${TMUX%,*}##*,} == $PPID ]]; then
-    path=(${path:#$HOME/.local/share/mise/installs/*})
+    path=(${path:#$HOME/.local/share/mise/(installs|rust-proxies)/*})
 fi
 _dotfiles_path_prepend
