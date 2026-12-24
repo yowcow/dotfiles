@@ -55,7 +55,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
     make install/packages
     ```
 
-    `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy.
+    `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy. On Ubuntu, `apt` does not update it, and AWS stops supporting old versions; to update it, install it again the same way.
 
     On Ubuntu, `zshrc` also needs the `en_US.UTF-8` locale. If `locale -a` does not list `en_US.utf8`, run `sudo locale-gen en_US.UTF-8`.
 
