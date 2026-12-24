@@ -72,7 +72,7 @@ install: $(TARGETS) install/tools
 update: $(addprefix update/,$(GIT_MODULES)) update/tools update/docker
 
 clean:
-	rm -f $(TARGETS) $(DOCKER_PLUGINS) $(AGENTS)
+	rm -f $(TARGETS) $(DOCKER_PLUGINS) $(LINKED_TOOLS)
 
 realclean: clean
 	rm -rf _modules

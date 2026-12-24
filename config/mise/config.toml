@@ -24,16 +24,18 @@ python.compile = false
 # OS package if there is one, and then `mise prune` keeps every old Rust version,
 # because some program in /usr/bin is always running.
 rust.cargo_home = "~/.cargo"
-# mk/mise.mk links the agents into ~/.local/bin instead. A program started
-# through a shim passes the versions selected at launch to its children, so the
-# commands an agent runs in another project would ignore its .python-version.
-shims.exclude = ["claude", "codex", "grok", "muse"]
+# mk/mise.mk links these into ~/.local/bin instead. A program started through a
+# shim passes the versions selected at launch to its children, so the commands an
+# agent runs in another project, or the language server neovim starts for a file
+# there, would ignore its .python-version.
+shims.exclude = ["claude", "codex", "grok", "muse", "nvim"]
 
 [tools]
 aws-vault = "latest"
 buf = "latest"
 claude = "latest"
 codex = "latest"
+direnv = "latest"
 fzf = "latest"
 go = "latest"
 muse = "latest"
@@ -44,6 +46,8 @@ pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
 python = "latest"
+ripgrep = "latest"
+starship = "latest"
 staticcheck = "latest"
 stylua = "latest"
 tmux = "latest"
@@ -90,6 +94,10 @@ yamlfmt = "latest"
 "github:docker/buildx" = { version = "latest", bin = "docker-buildx" }
 # docker/mcp-gateway publishes only prereleases; without this, "latest" finds no version.
 "github:docker/mcp-gateway" = { version = "latest", prerelease = true }
+# Not the short name neovim, which mise installs with a plugin it clones, nor
+# aqua:, which puts the binary under a directory named after the platform;
+# mk/mise.mk links bin/nvim on every platform.
+"github:neovim/neovim" = "latest"
 # Not the short name grok: it installs 2.x, which mise 2026.12.0 cannot download
 # and which unpacks its own node into ~/.grok/runtime.
 "http:grok" = { version = "latest", version_list_url = "https://x.ai/cli/stable", url = 'https://storage.googleapis.com/grok-build-public-artifacts/cli/grok-{{ version }}-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}.zst', bin = "grok" }

@@ -55,7 +55,7 @@ export LANG=en_US.UTF-8
     _cache_hosts=("${(f)$(awk -F'[, ]' 'NR<=200{print $1}' ~/.ssh/known_hosts)}")
 
 # Not in the current directory: an untrusted mise config there would stop the
-# shell at startup on the shim's trust prompt. The same goes for starship below.
+# shell at startup on the shim's trust prompt. Same in _dotfiles_tool_init below.
 command -v fzf >/dev/null && source <(cd -q / && fzf --zsh)
 
 for src in .luarocks.zsh .ai-agents.zsh; do
@@ -66,11 +66,19 @@ autoload -Uz compinit && compinit
 autoload -U +X bashcompinit && bashcompinit
 [ -f /usr/bin/terraform ] && complete -o nospace -C /usr/bin/terraform terraform
 
+# Print the zsh init code of a mise tool. The code names the directory of the
+# installed version, which mise removes about a day after an upgrade, and every
+# prompt of a shell still open would then fail. `latest` follows upgrades. Not the
+# shim: direnv started through one exports mise's install directories to the shell.
+function _dotfiles_tool_init() {
+    (cd -q / && "$@") | sed "s|/mise/installs/$1/[^/]*/|/mise/installs/$1/latest/|g"
+}
+
 # start starship if available
-which starship 1>/dev/null && eval "$(cd -q / && starship init zsh)"
+which starship 1>/dev/null && eval "$(_dotfiles_tool_init starship init zsh)"
 
 # enable direnv if available
-which direnv 1>/dev/null && eval "$(direnv hook zsh)"
+which direnv 1>/dev/null && eval "$(_dotfiles_tool_init direnv hook zsh)"
 
 function colorlist() {
     for color in {000..015}; do
