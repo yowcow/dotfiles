@@ -64,11 +64,12 @@ update/mise: install/mise
 # Does not list install/tools as a prerequisite, unlike update/docker: --locked
 # would fail on a config change that the upgrade is about to lock. The install
 # after the upgrade is not redundant: the upgrade leaves installs/<tool>/global,
-# which the links use, on the old version or missing.
+# which the links use, on the old version or missing. So it also runs when the
+# upgrade fails, and make then still fails.
 # Prunes only Rust, whose versions take more than 1 GB each: mise removes the
 # other tools' replaced versions about a day after an upgrade.
 update/tools: update/mise $(HOME)/.config/mise
-	$(mise-path); mise upgrade && mise install --locked
+	$(mise-path); mise upgrade; status=$$?; mise install --locked && exit $$status
 	$(post-install)
 	$(mise-path); mise prune -y --tools rust
 
