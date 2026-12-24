@@ -14,9 +14,11 @@ DOCKER_PLUGIN_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		github-docker-mcp-gateway/global/docker-mcp)
 DOCKER_PLUGINS        := $(addprefix $(DOCKER_PLUGIN_DIR)/,$(notdir $(DOCKER_PLUGIN_SOURCES)))
 
+# codex-code-mode-host: OpenAI's installer also links it next to codex on macOS.
 AGENT_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		claude/global/claude \
 		codex/global/bin/codex \
+		codex/global/bin/codex-code-mode-host \
 		http-grok/global/grok \
 		muse/global/muse)
 AGENTS        := $(addprefix $(HOME)/.local/bin/,$(notdir $(AGENT_SOURCES)))
@@ -36,7 +38,7 @@ mkdir -p $(DOCKER_PLUGIN_DIR) $(HOME)/.local/bin $(GROK_COMPLETIONS)
 ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
 ln -sf $(AGENT_SOURCES) $(HOME)/.local/bin/
 $(HOME)/.local/bin/codex features disable daemon_auto_start
-$(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/_grok
+$(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/_grok || echo "Could not write the zsh completion of Grok, skipping." >&2
 endef
 
 install/mise:
