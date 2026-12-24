@@ -5,7 +5,7 @@ min_version = "2026.12.0"
 # project's mise.lock. mise keeps the platforms already recorded in the
 # mise.lock next to this file.
 [settings]
-idiomatic_version_file_enable_tools = ["go"]
+idiomatic_version_file_enable_tools = ["go", "python"]
 # mise reads the toolchain line of these files, or without one a go line with a
 # patch version, as an exact version, and prefers it to .go-version. To Go, both
 # lines are only minimum versions.
@@ -16,19 +16,26 @@ go.set_gobin = false
 # go finds its own GOROOT. If mise set it, programs started through a shim would
 # pass it on, and a Go from outside mise would then use the wrong one.
 go.set_goroot = false
+# Use only prebuilt versions. By default, choosing a version for .python-version
+# clones pyenv, over SSH with this repository's gitconfig, so python fails there
+# when no SSH key is available.
+python.compile = false
 
 [tools]
 aws-vault = "latest"
 buf = "latest"
 fzf = "latest"
 go = "latest"
+ninja = "latest"
 node = "lts"
 pinact = "latest"
 pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
+python = "latest"
 staticcheck = "latest"
 tmux = "latest"
+uv = "latest"
 yamlfmt = "latest"
 # No prebuilt binaries are published for these, so the lock has only a version.
 "go:github.com/yowcow/ezserve" = "latest"
@@ -48,6 +55,21 @@ yamlfmt = "latest"
 "npm:sql-formatter" = "latest"
 "npm:typescript" = "latest"
 "npm:typescript-language-server" = "latest"
+# Each pypi: tool names its own python. Without it, a tool is installed again for
+# the version in a project's .python-version, and fails if it does not support it.
+# ansible's own package has only ansible-community; ansible-playbook and the other
+# commands are in ansible-core.
+"pypi:ansible" = { version = "latest", expose = ["ansible-core"], python = "3.15" }
+# Pinned on purpose, like dbhub. Not pypi:serena-agent: one of its dependencies
+# has no wheel, so mise cannot lock it and `mise install --locked` fails. Serena
+# 1.7.0 does not support Python 3.15. The version is the commit of the v1.7.0
+# tag, because a tag can be moved to another commit.
+"pypi:oraios/serena" = { version = "949a27ef1e5fda1a6e7b561e777bcece345c6ffd", python = "3.13" }
+# Not the short name pre-commit: it installs a .pyz that runs on whichever
+# python3 is on PATH, which can be a project's old version.
+"pypi:pre-commit" = { version = "latest", python = "3.15" }
+"pypi:qmk" = { version = "latest", python = "3.15" }
+"pypi:shandy-sqlfmt" = { version = "latest", python = "3.15" }
 # Not the short name opencode: mise 2026.12.0 resolves it to npm:@opencode/cli,
 # which does not match a lock written by a newer mise.
 "github:anomalyco/opencode" = "latest"

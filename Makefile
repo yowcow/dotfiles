@@ -20,8 +20,6 @@ SOURCES := \
 	luarocks.zsh \
 	ocamlinit \
 	perltidyrc \
-	pyenv \
-	pyenv.zsh \
 	ripgreprc \
 	zshenv \
 	zshrc
@@ -42,10 +40,8 @@ AI_GUIDELINES_ABS  := $(abspath $(AI_GUIDELINES))
 TARGETS := $(addprefix $(HOME)/.,$(SOURCES)) $(AI_TARGETS)
 
 ALACRITTY_THEME := _modules/github.com/alacritty/alacritty-theme
-PYENV           := _modules/github.com/pyenv/pyenv
 
-GIT_MODULES := $(ALACRITTY_THEME) \
-			   $(PYENV)
+GIT_MODULES := $(ALACRITTY_THEME)
 
 ifeq ($(shell make -v | head -1 | rev | cut -d' ' -f1 | rev | cut -d'.' -f1),3)
 MAKE := make -j4
@@ -70,14 +66,11 @@ install: $(TARGETS) install/tools
 # `install/tools` runs before the pulls. Under `-j` that does
 # not hold — the goals' prerequisite graphs run concurrently, so pulls may
 # interleave with the installers; the only guarantee is that each `install/X`
-# runs once per invocation. `update/lang/*` and `update/docker` are
-# prerequisites too, so `-j` also lets them run while a `_modules/*` pull is in
-# progress; they are sequenced after the pulls only in a serial run. Don't use
-# `-j` if your toolchains come from those trees.
+# runs once per invocation.
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
 update: $(addprefix update/,$(GIT_MODULES)) update/tools \
-		$(addprefix update/lang/,python3 rust) \
+		update/lang/rust \
 		update/docker
 	$(MAKE) update/codex
 	$(MAKE) update/grok
@@ -110,9 +103,6 @@ $(HOME)/.config/mise: config/mise FORCE
 		exit 1; \
 	fi
 	mkdir -p $(@D)
-	ln -sfn `pwd`/$< $@
-
-$(HOME)/.pyenv: $(PYENV)
 	ln -sfn `pwd`/$< $@
 
 ifeq ($(shell uname),Darwin)
