@@ -69,6 +69,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
     mv ~/.config/nvim ~/.config/nvim.bak
     ```
 
+    Then, on every machine:
+
     ```bash
     make install
     ```
@@ -118,7 +120,9 @@ mise bootstrap packages apply --dry-run
 ```
 
 *   On macOS, mise installs the packages itself, without running `brew`. Those that Homebrew installed count as installed and stay as they are, but installing a missing formula can upgrade an outdated formula that it depends on. `brew outdated` lists the ones this can affect.
-*   The system's package updates keep the packages current. The exceptions are the two casks that mise installed on macOS, which `brew upgrade` does not see: run `mise bootstrap packages upgrade --manager brew-cask` for the Session Manager plugin, and `gcloud components update` for Google Cloud CLI, which that command skips.
+*   The system's package updates keep the packages current. The exceptions are the two casks that mise installed on macOS, which `brew upgrade` does not see:
+    *   Session Manager plugin: run `mise bootstrap packages upgrade --manager brew-cask`.
+    *   Google Cloud CLI: run `gcloud components update`, because the `mise` command above skips it.
 
 ### Tools managed by mise
 
