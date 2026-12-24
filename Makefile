@@ -70,13 +70,9 @@ install: $(TARGETS) install/tools
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
 update: $(addprefix update/,$(GIT_MODULES)) update/tools update/docker
-	$(MAKE) update/codex
-	$(MAKE) update/grok
-	$(MAKE) update/muse
-	$(MAKE) update/claude
 
 clean:
-	rm -f $(TARGETS) $(DOCKER_PLUGINS)
+	rm -f $(TARGETS) $(DOCKER_PLUGINS) $(AGENTS)
 
 realclean: clean
 	rm -rf _modules

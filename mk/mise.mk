@@ -14,23 +14,44 @@ DOCKER_PLUGIN_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		github-docker-mcp-gateway/global/docker-mcp)
 DOCKER_PLUGINS        := $(addprefix $(DOCKER_PLUGIN_DIR)/,$(notdir $(DOCKER_PLUGIN_SOURCES)))
 
+AGENT_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
+		claude/global/claude \
+		codex/global/bin/codex \
+		http-grok/global/grok \
+		muse/global/muse)
+AGENTS        := $(addprefix $(HOME)/.local/bin/,$(notdir $(AGENT_SOURCES)))
+
+GROK_COMPLETIONS := $(HOME)/.grok/completions/zsh
+
 # Run after mise, not as prerequisites: a failed install must not replace
-# working plugin files with dangling links. `mise install` points
+# working files with dangling links. `mise install` points
 # installs/<tool>/global at the locked version. Not the shims: they fail in a
 # directory with an untrusted mise config, and `docker build` then falls back to
-# the legacy builder. Not installs/<tool>/latest: it is the newest installed
-# version, not the locked one.
-link-docker-plugins = mkdir -p $(DOCKER_PLUGIN_DIR) && ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
+# the legacy builder; for the agents, see shims.exclude in config.toml. Not
+# installs/<tool>/latest: it is the newest installed version, not the locked one.
+# Codex has no environment variable to turn off the daemon, which keeps a second,
+# self-updating copy in ~/.codex/packages; if the setting fails, so must make.
+define post-install
+mkdir -p $(DOCKER_PLUGIN_DIR) $(HOME)/.local/bin $(GROK_COMPLETIONS)
+ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
+ln -sf $(AGENT_SOURCES) $(HOME)/.local/bin/
+$(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/.grok.tmp && mv -f $(GROK_COMPLETIONS)/.grok.tmp $(GROK_COMPLETIONS)/_grok || { rm -f $(GROK_COMPLETIONS)/.grok.tmp; echo "Could not write the zsh completion of Grok, skipping." >&2; }
+$(HOME)/.local/bin/codex features disable daemon_auto_start
+endef
 
 install/mise:
 	@$(mise-path); if ! command -v mise >/dev/null; then \
 		echo "Installing mise..."; \
-		$(call agent-install,mise,https://mise.run,MISE_INSTALL_HELP=0 sh); \
+		installer=$$(mktemp) || exit 1; \
+		trap 'rm -f "$$installer"' EXIT; \
+		curl -fsSL https://mise.run -o "$$installer" && test -s "$$installer" \
+			|| { echo "mise: failed to fetch a non-empty install script from https://mise.run" >&2; exit 1; }; \
+		MISE_INSTALL_HELP=0 sh "$$installer"; \
 	fi
 
 install/tools: install/mise $(HOME)/.config/mise
 	$(mise-path); mise install --locked
-	$(link-docker-plugins)
+	$(post-install)
 
 update/mise: install/mise
 	@$(mise-path); if [ "$$(command -v mise)" = "$(HOME)/.local/bin/mise" ]; then \
@@ -43,12 +64,13 @@ update/mise: install/mise
 # Does not list install/tools as a prerequisite, unlike update/docker: --locked
 # would fail on a config change that the upgrade is about to lock. The install
 # after the upgrade is not redundant: the upgrade leaves installs/<tool>/global,
-# which the Docker plugin links use, on the old version or missing.
+# which the links use, on the old version or missing. So it also runs when the
+# upgrade fails, and make then still fails.
 # Prunes only Rust, whose versions take more than 1 GB each: mise removes the
 # other tools' replaced versions about a day after an upgrade.
 update/tools: update/mise $(HOME)/.config/mise
-	$(mise-path); mise upgrade && mise install --locked
-	$(link-docker-plugins)
+	$(mise-path); mise upgrade; status=$$?; mise install --locked && exit $$status
+	$(post-install)
 	$(mise-path); mise prune -y --tools rust
 
 prune/tools: $(HOME)/.config/mise
