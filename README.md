@@ -161,6 +161,7 @@ On macOS, mise installs the packages without running `brew`:
 *   Dependencies of an `npm:` or `pypi:` tool whose own version did not change: e.g. `mise lock --global --bump "npm:@bytebase/dbhub"`. The lock does not cover Serena's dependencies, so they can differ between machines; to update them, run `mise install --force "pypi:oraios/serena"` instead.
 *   Patch releases of the Python that the `pypi:` tools run on: `mise lock --global --bump python`.
 *   Rust toolchains that projects name by channel, such as `stable`: `rustup update`.
+*   The Go standard library built into the `go:` tools: after a Go upgrade, rebuild each one, e.g. `mise install --force "go:github.com/yowcow/ezserve"`.
 *   dbhub and Serena themselves, which are pinned: change the version in `config.toml`, then run `mise lock --global`.
 
 Gemini CLI replaces the locked version with its own update. To prevent this, add `{ "general": { "enableAutoUpdate": false } }` to `~/.gemini/settings.json`. If it already happened, run `npm uninstall -g @google/gemini-cli`.
@@ -182,4 +183,4 @@ Gemini CLI replaces the locked version with its own update. To prevent this, add
 
 ## AI assistants
 
-`ai/GUIDELINES.md` is linked as the global instructions of Claude, Gemini, Codex, Grok, OpenCode, and Muse. `make install` always replaces the existing file. The skills come from [`yowcow/dude`](https://github.com/yowcow/dude).
+`ai/GUIDELINES.md` is linked as the global instructions of Claude, Gemini, Codex, Grok, OpenCode, and Muse. `make install` always replaces the existing file. `make` does not install the skills; follow the README of [`yowcow/dude`](https://github.com/yowcow/dude).
