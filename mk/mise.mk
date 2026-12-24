@@ -18,6 +18,7 @@ DOCKER_PLUGINS        := $(addprefix $(DOCKER_PLUGIN_DIR)/,$(notdir $(DOCKER_PLU
 LINKED_TOOL_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		claude/global/claude \
 		codex/global/bin/codex \
+		github-burnt-sushi-ripgrep/global/rg \
 		github-neovim-neovim/global/bin/nvim \
 		http-grok/global/grok \
 		muse/global/muse)

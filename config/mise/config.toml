@@ -27,8 +27,10 @@ rust.cargo_home = "~/.cargo"
 # mk/mise.mk links these into ~/.local/bin instead. A program started through a
 # shim passes the versions selected at launch to its children, so the commands an
 # agent runs in another project, or the language server neovim starts for a file
-# there, would ignore its .python-version.
-shims.exclude = ["claude", "codex", "grok", "muse", "nvim"]
+# there, would ignore its .python-version. rg is here for another reason: a shim
+# fails in a directory with an untrusted mise config, and editors and scripts
+# search there.
+shims.exclude = ["claude", "codex", "grok", "muse", "nvim", "rg"]
 
 [tools]
 aws-vault = "latest"
@@ -46,7 +48,6 @@ pnpm = "latest"
 protoc-gen-go = "latest"
 protoc-gen-go-grpc = "latest"
 python = "latest"
-ripgrep = "latest"
 starship = "latest"
 staticcheck = "latest"
 stylua = "latest"
@@ -98,6 +99,9 @@ yamlfmt = "latest"
 # aqua:, which puts the binary under a directory named after the platform;
 # mk/mise.mk links bin/nvim on every platform.
 "github:neovim/neovim" = "latest"
+# Not the short name ripgrep: it uses aqua:, which puts the binary under a
+# directory named after the version and platform; mk/mise.mk links rg.
+"github:BurntSushi/ripgrep" = "latest"
 # Not the short name grok: it installs 2.x, which mise 2026.12.0 cannot download
 # and which unpacks its own node into ~/.grok/runtime.
 "http:grok" = { version = "latest", version_list_url = "https://x.ai/cli/stable", url = 'https://storage.googleapis.com/grok-build-public-artifacts/cli/grok-{{ version }}-{{ os() }}-{{ arch(x64="x86_64", arm64="aarch64") }}.zst', bin = "grok" }
