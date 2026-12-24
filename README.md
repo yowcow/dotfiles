@@ -119,6 +119,8 @@ After an upgrade outside make, such as `omarchy update`, or a failed `make updat
 mise bootstrap packages apply --dry-run
 ```
 
+On Ubuntu, if the old `google-cloud-sdk` snap is installed, run `sudo snap remove google-cloud-sdk` before `make install/packages`. `google-cloud-cli` replaces it, and the two cannot be installed together.
+
 The system's package updates keep the packages current, except Google Cloud CLI on macOS, which `brew upgrade` skips: run `gcloud components update`.
 
 On macOS, mise installs the packages without running `brew`:
