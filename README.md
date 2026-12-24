@@ -4,7 +4,7 @@ These are my personal configuration files for my development environment, meticu
 
 ## Features
 
-*   **Automated Setup:** Quickly set up a consistent development environment on new machines with a single command.
+*   **Automated Setup:** Set up a consistent development environment on new machines with a few `make` commands and a short list of manual steps.
 *   **Modular Organization:** Configuration files are logically grouped, making it easy to find and manage settings for various applications.
 *   **Version Controlled:** All configurations are tracked with Git, allowing for easy rollback, history tracking, and synchronization.
 *   **Language Tool Management:** Installs Go, Node.js, Python, Rust, and CLI tools at locked versions through [mise](https://mise.jdx.dev).
