@@ -118,7 +118,7 @@ make update
 *   mise ignores `.nvmrc` and `.node-version`, so `node` runs the version in `config.toml` unless the project has a `mise.toml` or `.tool-versions` that names another. To run a project's own version, name it: `mise exec node@22 -- npm test` for one command, or `mise use node@22` to write it to a `mise.toml` in the project. If a project already names a version that is not installed, prompts there can be slow, with a starship timeout warning; run `node -v` once to install it.
 *   In a directory where a `mise.toml` or `.tool-versions` names a Node.js version, the `npm:` tools also run on that version. They can fail there if the version is older than they support; `dbhub`, for example, requires Node.js 22.5 or later. For such a project, use `mise exec` instead of `mise use`.
 *   Install other global packages with `pnpm add -g`. `npm install -g` puts them in the directory of the current Node.js version, so an upgrade of Node.js loses them, and they take the place of a mise tool with the same command name. `make` does not update packages installed either way, and it does not clean the caches; to free the space, run `npm cache clean --force` and `pnpm store prune`.
-*   `make update` does not update the dependencies of an `npm:` or `pypi:` tool until the tool's own version changes. For `dbhub`, which is pinned, that means not until the pin changes. To update them sooner, e.g. for a security fix, run `mise lock --global --bump "npm:@bytebase/dbhub"`, then `make install`. This does not help for Serena, whose dependencies are not in the lock. For a tool set to `latest`, the same command also moves the tool to its newest version.
+*   `make update` does not update the dependencies of an `npm:` or `pypi:` tool until the tool's own version changes. For `dbhub`, which is pinned, that means not until the pin changes. To update them sooner, e.g. for a security fix, run `mise lock --global --bump "npm:@bytebase/dbhub"`, then `make install`. This does not help for Serena, whose dependencies are not in the lock; reinstall it with `mise install --force "pypi:oraios/serena"`, which picks its dependencies again. For a tool set to `latest`, the same command also moves the tool to its newest version.
 *   By default, Gemini CLI updates itself with `npm install -g`, and `gemini` then runs that copy instead of the locked version. To prevent this, add this setting to `~/.gemini/settings.json`, which this repository does not manage. If it has already happened, also run `npm uninstall -g @google/gemini-cli`.
 
     ```json
@@ -129,7 +129,7 @@ make update
 *   In a directory with a `.python-version`, `python` runs that version, and mise installs it on first use. Run `python -V` there once to install it; until then, prompts can be slow. What the `.go-version` item says about `mise.lock` and `MISE_LOCKFILE_IDIOMATIC_VERSION_FILES` applies here too. `python` fails with `no precompiled python found` in two cases:
     *   The file names a version that has no prebuilt binary, such as 3.6.15. Name a newer one, or build it once with `MISE_PYTHON_COMPILE=true mise install python@3.6.15`.
     *   The file holds the name of a pyenv virtualenv. Write a version there instead, and create the environment with `uv venv`.
-*   The `pypi:` tools do not follow `.python-version`. Each one runs on the Python named by its `python` option in `config.toml`, and `make update` does not move that Python to a new patch release, even when it upgrades `python` itself. To move it, e.g. for a security fix, run `mise lock --global --bump python`, then `make install`. This reinstalls the tools at the same versions. To move to another minor version, edit the `python` options in `config.toml`, then run `make update`.
+*   The `pypi:` tools do not follow `.python-version`. Each one runs on the Python named by its `python` option in `config.toml`, and `make update` does not move that Python to a new patch release, even when it upgrades `python` itself. To move it, e.g. for a security fix, run `mise lock --global --bump python`, then `make install`. This reinstalls the tools at the same versions. To move to another minor version, edit the `python` options in `config.toml`, then run `mise lock --global` and `make install`.
 *   Install other Python commands with `uv tool install`, and update them with `uv tool upgrade --all`; `make` does not update them. Packages installed with `pip install` outside a virtualenv go into the directory of the current Python version, so an upgrade of Python loses them.
 *   A virtualenv created from the default `python` points to that exact version, e.g. 3.15.3, and stops working when that version is removed after an upgrade. Recreate it then. This also applies to `uv tool install` and to the Python tools that Mason installs for neovim.
 *   `make` does not clean the caches of uv and pip; to free the space, run `uv cache clean` and `pip cache purge`.
@@ -174,7 +174,8 @@ make update
             1.  Run `ls ~/.nvm/versions/node/*/lib/node_modules` and reinstall anything you still need with `pnpm add -g`.
             2.  Run `rm -rf ~/.nvm ~/.nvm.zsh`, and in this repository `rm -rf _modules/github.com/nvm-sh`. This also deletes the Node.js versions it installed.
     *   Python. Follow this order, because removing pyenv breaks everything that still runs on its Python:
-        1.  Remove the packages installed by the old recipe. An error that a package is not installed can be ignored:
+        1.  Run `pipx list --include-injected`. If you added packages to one of these tools with `pipx inject`, the mise version does not have them; add them to the tool's `with` option in `config.toml`, then run `mise lock --global` and `make install`.
+        2.  Remove the packages installed by the old recipe. An error that a package is not installed can be ignored:
 
             ```bash
             for p in ansible ninja pre-commit qmk shandy-sqlfmt uv; do pipx uninstall "$p"; done
@@ -185,7 +186,7 @@ make update
             *   If `~/.local/bin/uv` still exists, it came from uv's own installer: `rm -f ~/.local/bin/uv ~/.local/bin/uvx`.
             *   Do not delete `~/.local/share/uv`, because other tools and your projects' virtualenvs can use the Python versions in it.
             *   This repository no longer uses pipx; keep it if `pipx list` still shows packages you need.
-        2.  List what still runs on pyenv's Python. Errors about missing directories can be ignored:
+        3.  List what still runs on pyenv's Python. Errors about missing directories can be ignored:
 
             ```bash
             grep -lsI pyenv ~/.local/bin/*
@@ -193,12 +194,12 @@ make update
             for p in ~/.pyenv/versions/*/bin/pip; do echo "$p"; "$p" list --not-required; done
             ```
 
-            *   Files in `~/.local/bin`: delete only the ones that `grep` listed.
+            *   Files in `~/.local/bin`: of the ones that `grep` listed, delete only those whose first line runs pyenv's Python. The others only mention pyenv.
             *   Environments under `pipx` or `uv/tools`: run `pipx uninstall <name>` or `uv tool uninstall <name>`.
             *   Packages under `nvim/mason`: run `:MasonUninstall <name>` and `:MasonInstall <name>` in neovim.
             *   Then reinstall the commands you still need, including those in the `pip` lists, with `uv tool install`. It does not overwrite existing files, so delete the old ones first.
             *   The virtualenvs of your projects are not listed; recreate those made with pyenv's Python.
-        3.  Run `rm -rf ~/.pyenv ~/.pyenv.zsh`, and in this repository `rm -rf _modules/github.com/pyenv`. This also deletes the Python versions it installed.
+        4.  Run `rm -rf ~/.pyenv ~/.pyenv.zsh`, and in this repository `rm -rf _modules/github.com/pyenv`. This also deletes the Python versions it installed.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.
         *   Erlang built with kerl:
             1.  Remove the line that sources its `activate` script from your shell files (e.g. `~/.local.zsh`).
