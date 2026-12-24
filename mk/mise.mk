@@ -47,5 +47,6 @@ update/mise: install/mise
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade && mise install --locked
 	$(link-docker-plugins)
+	$(mise-path); mise prune -y
 
 .PHONY: install/mise install/tools update/mise update/tools
