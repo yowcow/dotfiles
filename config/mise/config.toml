@@ -20,6 +20,10 @@ go.set_goroot = false
 # clones pyenv, over SSH with this repository's gitconfig, so python fails there
 # when no SSH key is available.
 python.compile = false
+# The default directory, set on purpose: without this, mise uses a rustup from an
+# OS package if there is one, and then `mise prune` keeps every old Rust version,
+# because some program in /usr/bin is always running.
+rust.cargo_home = "~/.cargo"
 
 [tools]
 aws-vault = "latest"
