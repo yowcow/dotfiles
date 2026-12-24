@@ -14,12 +14,15 @@ DOCKER_PLUGIN_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		github-docker-mcp-gateway/global/docker-mcp)
 DOCKER_PLUGINS        := $(addprefix $(DOCKER_PLUGIN_DIR)/,$(notdir $(DOCKER_PLUGIN_SOURCES)))
 
-AGENT_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
+# The tools without a shim; keep in sync with shims.exclude in config.toml.
+LINKED_TOOL_SOURCES := $(addprefix $(HOME)/.local/share/mise/installs/, \
 		claude/global/claude \
 		codex/global/bin/codex \
+		github-burnt-sushi-ripgrep/global/rg \
+		github-neovim-neovim/global/bin/nvim \
 		http-grok/global/grok \
 		muse/global/muse)
-AGENTS        := $(addprefix $(HOME)/.local/bin/,$(notdir $(AGENT_SOURCES)))
+LINKED_TOOLS        := $(addprefix $(HOME)/.local/bin/,$(notdir $(LINKED_TOOL_SOURCES)))
 
 GROK_COMPLETIONS := $(HOME)/.grok/completions/zsh
 
@@ -27,14 +30,14 @@ GROK_COMPLETIONS := $(HOME)/.grok/completions/zsh
 # working files with dangling links. `mise install` points
 # installs/<tool>/global at the locked version. Not the shims: they fail in a
 # directory with an untrusted mise config, and `docker build` then falls back to
-# the legacy builder; for the agents, see shims.exclude in config.toml. Not
+# the legacy builder; for LINKED_TOOLS, see shims.exclude in config.toml. Not
 # installs/<tool>/latest: it is the newest installed version, not the locked one.
 # Codex has no environment variable to turn off the daemon, which keeps a second,
 # self-updating copy in ~/.codex/packages; if the setting fails, so must make.
 define post-install
 mkdir -p $(DOCKER_PLUGIN_DIR) $(HOME)/.local/bin $(GROK_COMPLETIONS)
 ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
-ln -sf $(AGENT_SOURCES) $(HOME)/.local/bin/
+ln -sf $(LINKED_TOOL_SOURCES) $(HOME)/.local/bin/
 $(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/.grok.tmp && mv -f $(GROK_COMPLETIONS)/.grok.tmp $(GROK_COMPLETIONS)/_grok || { rm -f $(GROK_COMPLETIONS)/.grok.tmp; echo "Could not write the zsh completion of Grok, skipping." >&2; }
 $(HOME)/.local/bin/codex features disable daemon_auto_start
 endef
