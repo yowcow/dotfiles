@@ -122,7 +122,7 @@ rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt
 "apt:pinentry-tty" = "latest"
 "apt:zsh" = "latest"
 "snap:aws-cli" = { classic = true }
-"snap:google-cloud-sdk" = { classic = true }
+"snap:google-cloud-cli" = { classic = true }
 "pacman:aws-cli-v2" = "latest"
 "pacman:base-devel" = "latest"
 "pacman:google-cloud-cli" = "latest"
@@ -140,3 +140,8 @@ rust = { version = "latest", components = ["rust-analyzer", "rust-src", "rustfmt
 "brew:pinentry" = { os = "macos" }
 "brew-cask:gcloud-cli" = { os = "macos" }
 "brew-cask:session-manager-plugin" = { os = "macos" }
+
+# Hand the casks that mise installs over to Homebrew. Otherwise `brew upgrade`
+# skips them, and `brew cleanup` can remove the Python that gcloud-cli runs on.
+[bootstrap.brew]
+homebrew_metadata = true

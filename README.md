@@ -45,7 +45,9 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     make install/packages
     ```
 
-    `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy.
+    `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy. On Ubuntu, `apt` does not update it, and AWS stops supporting old versions; to update it, install it again the same way.
+
+    On Ubuntu, `zshrc` also needs the `en_US.UTF-8` locale. If `locale -a` does not list `en_US.utf8`, run `sudo locale-gen en_US.UTF-8`.
 
 6.  **Install the dotfiles and the tools:**
     If `~/.config/nvim` is a real directory, as on a new Omarchy machine, move it away first. `make install` cannot replace it with the link, and does not report that:
@@ -75,6 +77,15 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     ```bash
     cd ~/dotfiles
     make update
+    ```
+
+9.  **Restore your GPG key and password store:**
+    Import your GPG secret key, and copy your password store to `~/.password-store`. Until then, `git commit` fails, because `gitconfig` signs every commit, and so does `claude` in zsh, which reads a token from `pass`.
+
+    Then mark the key as your own: run the command below and choose `5` (ultimate). Without this, `pass` and `aws-vault` fail or ask for confirmation each time they save an entry.
+
+    ```bash
+    gpg --edit-key <key ID> trust quit
     ```
 
 ## Updating
@@ -108,12 +119,12 @@ After an upgrade outside make, such as `omarchy update`, or a failed `make updat
 mise bootstrap packages apply --dry-run
 ```
 
-The system's package updates keep the packages current, with two exceptions on macOS, where mise installs packages without running `brew`:
+The system's package updates keep the packages current, except Google Cloud CLI on macOS, which `brew upgrade` skips: run `gcloud components update`.
 
-*   Session Manager plugin: run `mise bootstrap packages upgrade --manager brew-cask`.
-*   Google Cloud CLI: run `gcloud components update`.
+On macOS, mise installs the packages without running `brew`:
 
-On macOS, installing a missing package can also upgrade an outdated formula that it depends on. `brew outdated` lists the ones this can affect.
+*   On a Mac that already has Homebrew, run `brew update` before `make install/packages`. mise needs Homebrew 6.0.22 or newer to hand over the casks it installs, so that `brew upgrade` sees them.
+*   Installing a missing package can also upgrade an outdated formula that it depends on. `brew outdated` lists the ones this can affect.
 
 ## Tools
 
