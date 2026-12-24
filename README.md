@@ -92,6 +92,9 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
     make update
     ```
 
+9.  **Restore your GPG key and password store:**
+    Import your GPG secret key, and copy your password store to `~/.password-store`. Until then, `git commit` fails, because `gitconfig` signs every commit, and so does `claude` in zsh, which reads a token from `pass`.
+
 ## Usage
 
 ### Updating
