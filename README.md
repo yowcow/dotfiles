@@ -188,7 +188,7 @@ make update
     *   Agents. Run these after `make install`, in a new login session. They keep your settings and logins; do not delete `~/.claude`, `~/.codex`, `~/.grok`, or `~/.muse` themselves. Do not remove `claude`, `codex`, `grok`, or `muse` from `~/.local/bin`: they are the new links.
         *   Claude Code: `rm -rf ~/.local/share/claude/versions ~/.cache/claude/staging ~/.local/state/claude/locks`
         *   Codex: `rm -rf ~/.codex/packages/standalone ~/.codex/packages/app-server-daemon`. On macOS, also `rm -f ~/.local/bin/codex-code-mode-host`.
-        *   Grok: `rm -rf ~/.grok/bin ~/.grok/downloads ~/.grok/completions/bash`, then `rm -f ~/.grok/completions/zsh/_gork ~/.config/fish/completions/grok.fish`. If `ls -l ~/.local/bin/agent` shows a link into `~/.grok`, remove it too. The mise Grok does not include the `agent` and `gork` commands; use `grok`.
+        *   Grok: `rm -rf ~/.grok/bin ~/.grok/downloads ~/.grok/completions/bash`, then `rm -f ~/.grok/completions/zsh/_gork ~/.config/fish/completions/{grok,gork}.fish`. If `ls -l ~/.local/bin/{agent,gork}` shows links into `~/.grok`, remove them too. The mise Grok does not include the `agent` and `gork` commands; use `grok`.
         *   Muse Code: `find ~/.local/bin -maxdepth 1 \( -name 'muse-bin-*' -o -name '.muse-*' \) -delete`
         *   The installers may have added lines to `zshrc` in this repository (check `git diff zshrc`) or, for Codex on macOS, to `~/.zprofile`. Delete those lines, and any `zshrc.bak.*` file that Grok left in this repository.
     *   Erlang: this repository no longer installs its tools, because Erlang projects run in Docker. Skip this item if you still want Erlang on the machine.

@@ -35,7 +35,7 @@ define post-install
 mkdir -p $(DOCKER_PLUGIN_DIR) $(HOME)/.local/bin $(GROK_COMPLETIONS)
 ln -sf $(DOCKER_PLUGIN_SOURCES) $(DOCKER_PLUGIN_DIR)/
 ln -sf $(AGENT_SOURCES) $(HOME)/.local/bin/
-$(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/_grok || echo "Could not write the zsh completion of Grok, skipping." >&2
+$(HOME)/.local/bin/grok completions zsh > $(GROK_COMPLETIONS)/.grok.tmp && mv -f $(GROK_COMPLETIONS)/.grok.tmp $(GROK_COMPLETIONS)/_grok || { rm -f $(GROK_COMPLETIONS)/.grok.tmp; echo "Could not write the zsh completion of Grok, skipping." >&2; }
 $(HOME)/.local/bin/codex features disable daemon_auto_start
 endef
 
