@@ -57,6 +57,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
 
     `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy.
 
+    On Ubuntu, `zshrc` also needs the `en_US.UTF-8` locale. If `locale -a` does not list `en_US.utf8`, run `sudo locale-gen en_US.UTF-8`.
+
 6.  **Install the dotfiles:**
 
     `make install` links `SOURCES` plus the AI targets into `$HOME` and installs the mise tools, including Neovim, starship, ripgrep, direnv, and the coding agents Claude Code, Codex, Grok, and Muse Code (`install/tools`, see [Tools managed by mise](#tools-managed-by-mise)).
