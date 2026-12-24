@@ -53,7 +53,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine.
     make install/packages
     ```
 
-    On Linux, no package manager has the Session Manager plugin that `aws-session` and `aws-exec` in `zshrc` need. If you use them, install it from [AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html).
+    `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy.
 
 6.  **Install the dotfiles:**
 
