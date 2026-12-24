@@ -19,8 +19,8 @@ export AWS_ASSUME_ROLE_TTL="${AWS_ASSUME_ROLE_TTL:-12h}"
 export AWS_FEDERATION_TOKEN_TTL="${AWS_FEDERATION_TOKEN_TTL:-12h}"
 export GOPATH="${GOPATH:-$HOME/go}"
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-# Keep the versions that projects name in .go-version and .python-version out of
-# config/mise/mise.lock.
+# Keep the versions that projects name in .go-version, .python-version, and
+# rust-toolchain.toml out of config/mise/mise.lock.
 # Not in config/mise/config.toml: mise before 2026.12.8 does not know the setting
 # and would print a warning every time a shim runs.
 export MISE_LOCKFILE_IDIOMATIC_VERSION_FILES="${MISE_LOCKFILE_IDIOMATIC_VERSION_FILES:-false}"
@@ -62,12 +62,12 @@ function _dotfiles_path_prepend() {
 }
 
 # A tmux server started through a mise shim passes mise's install directories to
-# its panes, ahead of the shims. Not on $TMUX alone: `mise exec go@<version> -- zsh`
-# typed in a pane puts them there on purpose, and its parent is not the server.
+# its panes, ahead of the shims. It also passes RUSTUP_TOOLCHAIN, which makes
+# starship show the wrong Rust version in a project with a rust-toolchain.toml.
+# Not on $TMUX alone: `mise exec go@<version> -- zsh` typed in a pane sets these
+# on purpose, and its parent is not the server.
 if [[ ${${TMUX%,*}##*,} == $PPID ]]; then
     path=(${path:#$HOME/.local/share/mise/installs/*})
+    unset RUSTUP_TOOLCHAIN
 fi
 _dotfiles_path_prepend
-if [[ -r "$HOME/.cargo/env" ]]; then
-    . "$HOME/.cargo/env"
-fi

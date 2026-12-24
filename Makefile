@@ -60,8 +60,8 @@ all:
 install: $(TARGETS) install/tools
 
 # GIT_MODULES pulls are listed first so a serial `make update` pulls before it
-# installs. lang tools and docker are reinstall-type: update/lang/* and
-# update/docker list install/X as a prerequisite, then clean caches / prune.
+# installs. docker is reinstall-type: update/docker lists install/docker as a
+# prerequisite, then prunes.
 # With two goals (`make install update`) goal order wins when serial:
 # `install/tools` runs before the pulls. Under `-j` that does
 # not hold — the goals' prerequisite graphs run concurrently, so pulls may
@@ -69,9 +69,7 @@ install: $(TARGETS) install/tools
 # runs once per invocation.
 # Under `-j`, install/tools and update/tools can overlap too, and both use
 # mise.lock, so run `make install update` serially.
-update: $(addprefix update/,$(GIT_MODULES)) update/tools \
-		update/lang/rust \
-		update/docker
+update: $(addprefix update/,$(GIT_MODULES)) update/tools update/docker
 	$(MAKE) update/codex
 	$(MAKE) update/grok
 	$(MAKE) update/muse

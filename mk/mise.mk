@@ -1,7 +1,7 @@
 ##
 ## mise: https://mise.jdx.dev
-## install/mise and update/mise handle mise itself; install/tools and
-## update/tools handle the tools listed in config/mise/config.toml.
+## install/mise and update/mise handle mise itself; install/tools, update/tools,
+## and prune/tools handle the tools listed in config/mise/config.toml.
 ##
 
 # Appended, not prepended, so that the order already on PATH decides which mise
@@ -40,13 +40,18 @@ update/mise: install/mise
 		echo "$$(command -v mise) is not $(HOME)/.local/bin/mise, skipping self-update. Update it the way it was installed."; \
 	fi
 
-# Does not list install/tools as a prerequisite, unlike update/lang/* and
-# update/docker: --locked would fail on a config change that the upgrade is
-# about to lock. The install after the upgrade is not redundant: the upgrade
-# leaves installs/<tool>/global, which the Docker plugin links use, on the old
-# version or missing.
+# Does not list install/tools as a prerequisite, unlike update/docker: --locked
+# would fail on a config change that the upgrade is about to lock. The install
+# after the upgrade is not redundant: the upgrade leaves installs/<tool>/global,
+# which the Docker plugin links use, on the old version or missing.
+# Prunes only Rust, whose versions take more than 1 GB each: mise removes the
+# other tools' replaced versions about a day after an upgrade.
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade && mise install --locked
 	$(link-docker-plugins)
+	$(mise-path); mise prune -y --tools rust
 
-.PHONY: install/mise install/tools update/mise update/tools
+prune/tools: $(HOME)/.config/mise
+	$(mise-path); mise prune -y
+
+.PHONY: install/mise install/tools update/mise update/tools prune/tools
