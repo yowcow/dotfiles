@@ -390,9 +390,9 @@ expose = '["ansible-core"]'
 python = "3.15"
 
 [[tools."pypi:oraios/serena"]]
-version = "v1.7.0"
+version = "949a27ef1e5fda1a6e7b561e777bcece345c6ffd"
 backend = "pypi:oraios/serena"
-specifiers = ["1.7.0"]
+specifiers = ["949a27ef1e5fda1a6e7b561e777bcece345c6ffd"]
 
 [tools."pypi:oraios/serena".options]
 python = "3.13"

@@ -62,8 +62,9 @@ yamlfmt = "latest"
 "pypi:ansible" = { version = "latest", expose = ["ansible-core"], python = "3.15" }
 # Pinned on purpose, like dbhub. Not pypi:serena-agent: one of its dependencies
 # has no wheel, so mise cannot lock it and `mise install --locked` fails. Serena
-# 1.7.0 does not support Python 3.15.
-"pypi:oraios/serena" = { version = "1.7.0", python = "3.13" }
+# 1.7.0 does not support Python 3.15. The version is the commit of the v1.7.0
+# tag, because a tag can be moved to another commit.
+"pypi:oraios/serena" = { version = "949a27ef1e5fda1a6e7b561e777bcece345c6ffd", python = "3.13" }
 # Not the short name pre-commit: it installs a .pyz that runs on whichever
 # python3 is on PATH, which can be a project's old version.
 "pypi:pre-commit" = { version = "latest", python = "3.15" }
