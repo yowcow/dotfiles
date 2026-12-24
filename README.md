@@ -24,7 +24,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     `make` needs this access too: it clones `alacritty-theme` over SSH, and `gitconfig` makes git use SSH for GitHub, which also applies when mise fetches Serena. If the key has a passphrase, load it first with `eval "$(ssh-agent)" && ssh-add`.
 
 3.  **Clone the repository:**
-    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces files there without a backup, but silently keeps some newer ones, so remove those yourself.
+    Back up any existing dotfiles first. `make install` links the files of this repository into your home directory. It replaces files there without a backup, but silently keeps some that are newer than this repository's copy. After `make install`, check with `ls -l ~/.zshenv ~/.zshrc` that both are links; if not, remove the file and run it again. Without the linked `~/.zshenv`, shells lack this setup's `PATH` and environment variables.
 
     ```bash
     git clone git@github.com:yowcow/dotfiles.git ~/dotfiles
@@ -48,7 +48,7 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
     `aws-session` and `aws-exec` in `zshrc` also need the Session Manager plugin. If you use them on Linux, install it [from AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) on Ubuntu, or with `yay -S aws-session-manager-plugin` on Omarchy.
 
 6.  **Install the dotfiles and the tools:**
-    On a new Omarchy machine, first move its own Neovim config away. It is a real directory, so `make install` cannot replace it with the link, and does not report that:
+    If `~/.config/nvim` is a real directory, as on a new Omarchy machine, move it away first. `make install` cannot replace it with the link, and does not report that:
 
     ```bash
     mv ~/.config/nvim ~/.config/nvim.bak
@@ -94,6 +94,8 @@ An upgrade changes the lock, `config/mise/mise.lock` and `config/mise/locks/`. S
     make install
     ```
 
+    The starship prompt and the direnv hook stay on the newer version until you run `make prune/tools`.
+
 After an upgrade outside make, such as `omarchy update`, or a failed `make update`, run `make install`. Until then, `nvim`, `rg`, `claude`, `codex`, `grok`, `muse`, and the Docker plugins can stay on the old version or be missing.
 
 ### OS packages
@@ -135,7 +137,7 @@ On macOS, installing a missing package can also upgrade an outdated formula that
 
 *   A virtualenv, a `uv tool`, or a Python tool from Mason stops working when an upgrade or `make prune/tools` removes its Python. Recreate it. To keep a non-default version, name it in the project's `.python-version`.
 *   `make update` and `make prune/tools` can delete a Rust toolchain that no project uses any more, even one you installed with rustup.
-*   `make prune/tools` frees disk space: it removes every tool version that no config known to mise uses.
+*   `make prune/tools` frees disk space: it removes every tool version that no config known to mise uses. mise knows a project's config if it has run there in the last 90 days.
 
 ### Security updates
 
@@ -152,13 +154,13 @@ Gemini CLI replaces the locked version with its own update. To prevent this, add
 *   **A `go:` tool fails on code for a newer Go:** rebuild it, e.g. `mise install --force "go:golang.org/x/tools/gopls"`.
 *   **staticcheck reports `package requires newer Go version`:** `go run honnef.co/go/tools/cmd/staticcheck@latest ./...`
 *   **`no precompiled python found`:** `.python-version` names a pyenv virtualenv or a version without a prebuilt binary. Name another version, or run e.g. `MISE_PYTHON_COMPILE=true mise install python@3.6.15`.
-*   **rust-analyzer fails with `infinite recursion detected`:** run `rustup component add rust-analyzer` in the project.
+*   **rust-analyzer fails with `infinite recursion detected`:** add it to `components` in the project's `rust-toolchain.toml` and run `mise install` there, or run only `rustup component add rust-analyzer` there.
 *   **`typescript-language-server` does not find `tsserver.js`:** it needs TypeScript 6 or earlier, in the project or through `tsserver.fallbackPath`.
 *   **A newer mise is required:** `make update/mise`, or update it the way it was installed.
 
 ## Cleaning
 
-*   `make clean` deletes the files at the linked paths, including one of your own that `make install` kept. The tools, the OS packages, and the agents' settings and logins stay.
+*   `make clean` deletes the files at the linked paths, including one of your own that `make install` kept, e.g. `~/.config/opencode/opencode.jsonc`. The installed tools, the OS packages, and the agents' logins and other settings stay.
 *   `make realclean` also deletes `_modules/`.
 
 ## AI assistants

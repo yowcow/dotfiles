@@ -1,6 +1,6 @@
 # Migrating an existing machine to mise
 
-For a machine set up before this repository installed its tools through mise. Read it before you pull, because step 1 comes first. Delete this file once every machine is migrated.
+For a machine set up before this repository installed its tools through mise. Read it before you pull, because step 1 comes first. Delete this file, and the sentence in the README that links to it, once every machine is migrated.
 
 1.  Before you pull this change, check `~/.tool-versions` as in the [installation steps](../README.md#installation), and remove the old entries. `~/.zshenv` links to this repository, so new shells put the mise shims first as soon as you pull. If an earlier use of mise left shims such as `node` or `go` in `~/.local/share/mise/shims`, those commands switch to the versions named in `~/.tool-versions`; without the entries, they run the same commands as before. The exceptions are Go, Node.js, Python, and Grok: new shells no longer set up goenv, nvm, pyenv, and `~/.grok/bin`, so `go`, `node`, `python`, `grok`, and the tools that run on Node.js, such as `dbhub`, may be missing, fail, or be the system's version until you finish step 3. If you installed starship with cargo and `~/.config/mise` already links to this repository, the first use after the pull installs the locked version. Offline, it prints an error and leaves a plain prompt until you finish step 3.
 2.  If `~/.config/mise` is a real directory, `make install` stops. Move it away; the tools listed only there are no longer active afterwards:
