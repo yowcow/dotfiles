@@ -44,10 +44,12 @@ update/mise: install/mise
 # would fail on a config change that the upgrade is about to lock. The install
 # after the upgrade is not redundant: the upgrade leaves installs/<tool>/global,
 # which the Docker plugin links use, on the old version or missing.
+# Prunes only Rust, whose versions take more than 1 GB each: mise removes the
+# other tools' replaced versions about a day after an upgrade.
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade && mise install --locked
 	$(link-docker-plugins)
-	$(MAKE) prune/tools
+	$(mise-path); mise prune -y rust
 
 prune/tools: $(HOME)/.config/mise
 	$(mise-path); mise prune -y
