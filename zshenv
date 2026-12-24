@@ -19,6 +19,8 @@ export AWS_ASSUME_ROLE_TTL="${AWS_ASSUME_ROLE_TTL:-12h}"
 export AWS_FEDERATION_TOKEN_TTL="${AWS_FEDERATION_TOKEN_TTL:-12h}"
 export GOPATH="${GOPATH:-$HOME/go}"
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
+# mise updates Grok; its own updater would update a copy left in ~/.grok/bin.
+export GROK_DISABLE_AUTOUPDATER="${GROK_DISABLE_AUTOUPDATER:-1}"
 # Keep the versions that projects name in .go-version, .python-version, and
 # rust-toolchain.toml out of config/mise/mise.lock.
 # Not in config/mise/config.toml: mise before 2026.12.8 does not know the setting
@@ -39,7 +41,6 @@ function _dotfiles_path_prepend() {
     local shims=$HOME/.local/share/mise/shims
     local -a dirs=(
         $shims
-        $HOME/.grok/bin(N/)
         $PNPM_HOME/bin
         $HOME/go/bin
         $HOME/.rye/shims
