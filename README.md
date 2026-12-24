@@ -125,9 +125,8 @@ mise bootstrap packages apply --dry-run
 ```
 
 *   On macOS, mise installs the packages itself, without running `brew`. Those that Homebrew installed count as installed and stay as they are, but installing a missing package can upgrade an outdated formula that it depends on. `brew outdated` lists the ones this can affect.
-*   The system's package updates keep the packages current. The exceptions are the two casks that mise installed on macOS, which `brew upgrade` does not see:
-    *   Session Manager plugin: run `mise bootstrap packages upgrade --manager brew-cask`.
-    *   Google Cloud CLI: run `gcloud components update`, because the `mise` command above skips it.
+*   The system's package updates keep the packages current. The exception is Google Cloud CLI on macOS, which `brew upgrade` skips: run `gcloud components update`.
+*   mise hands the casks it installs over to Homebrew, so that `brew upgrade` sees them. This needs Homebrew 6.0.22 or newer: on a Mac that already has Homebrew, run `brew update` before `make install/packages`.
 
 ### Tools managed by mise
 
