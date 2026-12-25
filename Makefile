@@ -107,7 +107,9 @@ $(HOME)/.config/mise: config/mise FORCE
 $(HOME)/.zprofile: zprofile FORCE
 	@if [ ! -e $@ ] && [ ! -L $@ ]; then \
 		ln -s $(abspath $<) $@; \
-	elif [ "$$(readlink $@)" != "$(abspath $<)" ] && ! grep -qs '^[[:space:]]*_dotfiles_path_prepend' $@; then \
+	elif [ ! -e $@ ]; then \
+		echo "$@ is a broken link, so it was not replaced. Remove it, then run make again." >&2; \
+	elif ! grep -qs '^[[:space:]]*_dotfiles_path_prepend' $@; then \
 		echo "$@ already exists, so it was not linked. Add this line at its end: _dotfiles_path_prepend" >&2; \
 	fi
 
