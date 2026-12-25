@@ -67,7 +67,7 @@ autoload -U +X bashcompinit && bashcompinit
 [ -f /usr/bin/terraform ] && complete -o nospace -C /usr/bin/terraform terraform
 
 # Print the zsh init code of a mise tool. The code names the directory of the
-# installed version, which mise removes about a day after an upgrade, and every
+# installed version, which mise may remove about a day after an upgrade, and every
 # prompt of a shell still open would then fail. `latest` follows upgrades. Not the
 # shim: direnv started through one exports mise's install directories to the shell.
 function _dotfiles_tool_init() {

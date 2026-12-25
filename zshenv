@@ -31,9 +31,10 @@ export MISE_LOCKFILE_IDIOMATIC_VERSION_FILES="${MISE_LOCKFILE_IDIOMATIC_VERSION_
 typeset -U path
 
 # Put the static PATH entries in front, in this order.
-#   (no argument) add the entries not in $path yet, right after the mise shims
-#                 and ~/.local/bin, which holds the links to the mise tools that
-#                 have no shim and must win over an OS package such as neovim.
+#   (no argument) put the mise shims, ~/.local/bin, and /usr/local/sbin together,
+#                 then add the entries not in $path yet. ~/.local/bin holds the
+#                 links to the mise tools that have no shim and must win over an
+#                 OS package such as neovim.
 #                 What the caller put before the shims (venv, direnv, ...) stays
 #                 there, except the entries listed here
 #   --move        move every entry to the front, e.g. after macOS path_helper
@@ -41,15 +42,16 @@ typeset -U path
 function _dotfiles_path_prepend() {
     emulate -L zsh
     local shims=$HOME/.local/share/mise/shims
-    local -a mise=($shims $HOME/.local/bin)
+    # /usr/local/sbin comes this early because Omarchy's login profile moves the
+    # other two to just before the first system directory in PATH.
+    local -a front=($shims $HOME/.local/bin /usr/local/sbin)
     local -a dirs=(
-        $mise
+        $front
         $PNPM_HOME/bin
         $HOME/go/bin
         $HOME/.rye/shims
         /opt/homebrew/opt/coreutils/libexec/gnubin(N/)
         $HOME/.cargo/bin
-        /usr/local/sbin
         /usr/local/bin
         /usr/sbin
         /usr/lib/cargo/bin
@@ -60,7 +62,7 @@ function _dotfiles_path_prepend() {
         local -a before=()
         local -i i=${path[(Ie)$shims]}
         (( i )) && before=(${path[1,i-1]})
-        path=(${before:|dirs} $mise ${dirs:|path} $path)
+        path=(${before:|dirs} $front ${dirs:|path} $path)
     fi
 }
 
