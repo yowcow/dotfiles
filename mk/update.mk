@@ -1,9 +1,7 @@
 install/docker: DOCKER_IMAGES := \
 	mcp/aws-documentation \
 	mcp/fetch \
-	mcp/github \
-	mcp/time \
-	mcp/wikipedia-mcp
+	mcp/github
 install/docker:
 	@if command -v docker >/dev/null; then \
 		echo "Pulling Docker images..."; \
