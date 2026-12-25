@@ -64,6 +64,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
 
     Check with `ls -l ~/.zshenv ~/.zshrc` that both are links; if not, remove the file and run `make install` again. Without the linked `~/.zshenv`, shells lack this setup's `PATH` and environment variables.
 
+    On Omarchy, this also links `~/.zprofile`, so that login shells run the same versions of the mise tools as other shells. `claude` and `codex` still run through Omarchy's wrappers there. If the machine already has a `~/.zprofile`, `make install` leaves it as it is and prints the line to add.
+
 7.  **Make zsh the login shell** (macOS already does):
 
     ```bash
@@ -179,6 +181,7 @@ Gemini CLI replaces the locked version with its own update. To prevent this, add
 ## Cleaning
 
 *   `make clean` deletes the files at the linked paths, including one of your own that `make install` kept, e.g. `~/.config/opencode/opencode.jsonc`. The installed tools, the OS packages, and the agents' logins and other settings stay.
+*   `make clean` keeps a `~/.zprofile` of your own. Remove the `_dotfiles_path_prepend` line from it yourself, because every login shell prints an error without the linked `~/.zshenv`.
 *   `make realclean` also deletes `_modules/`.
 
 ## AI assistants

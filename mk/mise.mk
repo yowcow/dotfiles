@@ -75,7 +75,8 @@ update/mise: install/mise
 # which the links use, on the old version or missing. So it also runs when the
 # upgrade fails, and make then still fails.
 # Prunes only Rust, whose versions take more than 1 GB each: mise removes the
-# other tools' replaced versions about a day after an upgrade.
+# other tools' replaced versions about a day after an upgrade, except where
+# upgrade.auto_prune is false, as on Omarchy; there, `make prune/tools` does.
 update/tools: update/mise $(HOME)/.config/mise
 	$(mise-path); mise upgrade; status=$$?; mise install --locked && exit $$status
 	$(post-install)

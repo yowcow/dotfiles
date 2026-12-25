@@ -39,6 +39,9 @@ AI_GUIDELINES_ABS  := $(abspath $(AI_GUIDELINES))
 # TARGETS is symlinks only.
 TARGETS := $(addprefix $(HOME)/.,$(SOURCES)) $(AI_TARGETS)
 
+# Not in TARGETS: it can be the machine's own file, which `make clean` must keep.
+ZPROFILE := $(if $(wildcard /usr/share/omarchy/default/bash/env-bootstrap),$(HOME)/.zprofile)
+
 ALACRITTY_THEME := _modules/github.com/alacritty/alacritty-theme
 
 GIT_MODULES := $(ALACRITTY_THEME)
@@ -57,7 +60,7 @@ include mk/modules.mk mk/update.mk mk/mise.mk
 all:
 	$(MAKE) install
 
-install: $(TARGETS) install/tools
+install: $(TARGETS) $(ZPROFILE) install/tools
 
 # GIT_MODULES pulls are listed first so a serial `make update` pulls before it
 # installs. docker is reinstall-type: update/docker lists install/docker as a
@@ -73,6 +76,7 @@ update: $(addprefix update/,$(GIT_MODULES)) update/tools update/docker
 
 clean:
 	rm -f $(TARGETS) $(DOCKER_PLUGINS) $(LINKED_TOOLS)
+	if [ "$$(readlink $(HOME)/.zprofile)" = "$(abspath zprofile)" ]; then rm -f $(HOME)/.zprofile; fi
 
 realclean: clean
 	rm -rf _modules
@@ -98,6 +102,16 @@ $(HOME)/.config/mise: config/mise FORCE
 	fi
 	mkdir -p $(@D)
 	ln -sfn `pwd`/$< $@
+
+# Not the default fallback, which would replace the machine's own file.
+$(HOME)/.zprofile: zprofile FORCE
+	@if [ ! -e $@ ] && [ ! -L $@ ]; then \
+		ln -s $(abspath $<) $@; \
+	elif [ ! -e $@ ]; then \
+		echo "$@ is a broken link, so it was not replaced. Remove it, then run make again." >&2; \
+	elif ! grep -qs '^[[:space:]]*_dotfiles_path_prepend' $@; then \
+		echo "$@ already exists, so it was not linked. Add this line at its end: _dotfiles_path_prepend" >&2; \
+	fi
 
 # Not the default fallback: gpg warns on every run unless ~/.gnupg is 700.
 $(HOME)/.gnupg/%: gnupg/%
