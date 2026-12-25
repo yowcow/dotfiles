@@ -31,6 +31,8 @@ rust.cargo_home = "~/.cargo"
 # fails in a directory with an untrusted mise config, and editors and scripts
 # search there.
 shims.exclude = ["claude", "codex", "grok", "muse", "nvim", "rg"]
+# By default, mise holds back versions published in the last 24 hours.
+minimum_release_age = "0s"
 
 [tools]
 aws-vault = "latest"
