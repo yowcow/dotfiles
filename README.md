@@ -64,6 +64,8 @@ These steps set up a new Ubuntu, Omarchy, or macOS (Apple Silicon) machine. For 
 
     Check with `ls -l ~/.zshenv ~/.zshrc` that both are links; if not, remove the file and run `make install` again. Without the linked `~/.zshenv`, shells lack this setup's `PATH` and environment variables.
 
+    On Omarchy, this also links `~/.zprofile`, which keeps the mise tools first on `PATH` in login shells. If the machine already has a `~/.zprofile`, `make install` leaves it as it is and prints the line to add.
+
 7.  **Make zsh the login shell** (macOS already does):
 
     ```bash
